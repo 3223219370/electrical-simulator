@@ -1,0 +1,7 @@
+.wire-edit-target { cursor: grab; touch-action: none; }
+.wire-edit-target:active { cursor: grabbing; }
+.wire-edit-target .horizontal-grip { cursor: ns-resize; pointer-events: all; }
+.wire-edit-target .vertical-grip { cursor: ew-resize; pointer-events: all; }
+.wire-grip { fill: white; stroke: var(--circuit-selected); stroke-width: 1.5; }
+.wire-candidate { stroke: var(--circuit-selected); stroke-width: 6; opacity: .45; stroke-linecap: round; pointer-events: none; }
+.wire-candidate.blocked { stroke: var(--danger); stroke-dasharray: 4 5; opacity: .85; }

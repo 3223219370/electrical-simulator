@@ -1,0 +1,166 @@
+import { create } from 'zustand';
+import { DOCUMENT_VERSION, type CircuitDocument, type PartInstance } from '../circuit/document';
+import { appendPart, appendWire, remainingWireGuides, removePart } from '../circuit/edit';
+import { createExample } from '../projects/example';
+import { createPart, getPart } from '../parts/registry';
+import type { DamageMap } from '../simulation/ratings';
+import type { EditorState } from './editorState';
+import { ProjectHistory } from './history';
+import { arrangeCircuit } from './layout';
+
+const quarterTurns = { 0: 90, 90: 180, 180: 270, 270: 0 } as const;
+const noDamage: DamageMap = new Map();
+
+/** 删除实例时一并丢弃运行状态，以免后来重用编号的新元件继承损坏。 */
+function pruneDamage(damage: DamageMap, parts: CircuitDocument['circuit']['parts']): DamageMap {
+  if (!damage.size) return damage;
+  const ids = new Set(parts.map((part) => part.id));
+  const remaining = [...damage].filter(([id]) => ids.has(id));
+  return remaining.length === damage.size ? damage : new Map(remaining);
+}
+
+/** 区分普通编辑、带电操作和替换整个实验；不能靠比较两张图是否相似来猜。 */
+interface EditOptions {
+  /** 操作完成后适配整个电路。 */
+  fit?: boolean;
+  /** 即使图完全相同，载入也开启一次独立实验。 */
+  newExperiment?: boolean;
+  /** 在当前物理时刻拨动开关等控制量。 */
+  preserveEnergy?: boolean;
+}
+
+/** 文档和编辑历史的唯一写入入口。布局变更不改变 circuit 的引用，因而不触发求解。 */
+export const useEditor = create<EditorState>((set, get) => {
+  const history = new ProjectHistory();
+  let beforeMove: CircuitDocument | null = null;
+
+  /** 整次拖动只记录一次，无移动的点击不占用历史。 */
+  function endMove() {
+    if (beforeMove && beforeMove !== get().project) {
+      history.record(beforeMove);
+      set(history.availability);
+    }
+    beforeMove = null;
+  }
+
+  /** 同步选择和视口；不把已经被删掉的实例保留在属性栏。 */
+  function apply(project: CircuitDocument, options: EditOptions = {}) {
+    const state = get();
+    const electrical = project.circuit !== state.project.circuit || project.mode !== state.project.mode;
+    const restart = options.newExperiment || (electrical && !options.preserveEnergy);
+    const selectedId = project.circuit.parts.some((p) => p.id === state.selectedId) ? state.selectedId : null;
+    const selectedWireId = project.circuit.wires.some((w) => w.id === state.selectedWireId) ? state.selectedWireId : null;
+    let damage = state.damage;
+    if (options.newExperiment) damage = noDamage;
+    else if (project.circuit.parts !== state.project.circuit.parts) damage = pruneDamage(damage, project.circuit.parts);
+    set({
+      project, selectedId, selectedWireId, damage, ...history.availability,
+      analysisEpoch: state.analysisEpoch + Number(Boolean(restart)), viewportKey: state.viewportKey + Number(Boolean(options.fit)),
+    });
+  }
+
+  /** 一个可撤销的文档级操作；没有实际变化时不重置重做栈。 */
+  function commit(project: CircuitDocument, options: EditOptions = {}) {
+    endMove();
+    if (project === get().project && !options.newExperiment) return;
+    if (project !== get().project) history.record(get().project, options.newExperiment);
+    apply(project, options);
+  }
+
+  /** 参数表单和重置走同一次性提交入口，接线、布局与损坏状态不属于此次编辑。 */
+  function replaceParameters(project: CircuitDocument, part: PartInstance, parameters: PartInstance['parameters'], preserveEnergy?: boolean) {
+    const parts = project.circuit.parts.map((item) => item === part ? { ...part, parameters } : item);
+    commit({ ...project, circuit: { ...project.circuit, parts } }, { preserveEnergy });
+  }
+
+  /** 加载示例/存档后默认显示第一个元件，避免属性栏沿用上一张图的选择。 */
+  function replace(project: CircuitDocument) {
+    commit(project, { fit: true, newExperiment: true });
+    set({ selectedId: project.circuit.parts[0]?.id ?? null, selectedWireId: null });
+  }
+
+  const initial = createExample();
+  return {
+    project: initial, selectedId: initial.circuit.parts[0]?.id ?? null, selectedWireId: null,
+    analysisEpoch: 0, viewportKey: 0, running: true, damage: noDamage, ...history.availability,
+    replace, endMove,
+    select: (selectedId) => set({ selectedId, selectedWireId: null }),
+    selectWire: (selectedWireId) => set({ selectedWireId, selectedId: null }),
+    setRunning: (running) => set({ running }),
+    burnParts: (damage) => set((state) => ({ damage: new Map([...state.damage, ...damage]) })),
+    repairPart: (id) => {
+      const current = get().damage;
+      if (!current.has(id)) return;
+      const damage = new Map(current);
+      damage.delete(id);
+      set({ damage });
+    },
+    retry: () => set((state) => ({ analysisEpoch: state.analysisEpoch + 1, running: true })),
+    setMode: (mode) => {
+      const project = get().project;
+      if ((project.mode ?? 'dc') !== mode) commit({ ...project, mode });
+    },
+    clear: () => replace({ version: DOCUMENT_VERSION, mode: get().project.mode, circuit: { parts: [], wires: [] }, positions: {} }),
+    beginMove: () => { beforeMove ??= get().project; },
+    move: (id, position) => {
+      const project = get().project;
+      const prev = project.positions[id];
+      if (!prev || (prev.x === position.x && prev.y === position.y)) return;
+      const next = { ...project, positions: { ...project.positions, [id]: position } };
+      if (beforeMove) set({ project: next });
+      else commit(next);
+    },
+    add: (type, position) => {
+      const project = appendPart(get().project, type, position);
+      commit(project);
+      get().select(project.circuit.parts.at(-1)!.id);
+    },
+    connect: (from, to) => commit(appendWire(get().project, from, to)),
+    setWireLayout: (wireGuides) => {
+      const project = get().project;
+      if (project.wireGuides !== wireGuides) commit({ ...project, wireGuides });
+    },
+    resetWireRoute: (id) => {
+      const project = get().project;
+      if (!project.wireGuides || !Object.hasOwn(project.wireGuides, id)) return;
+      const wireGuides = { ...project.wireGuides };
+      delete wireGuides[id];
+      get().setWireLayout(Object.keys(wireGuides).length ? wireGuides : undefined);
+    },
+    setParameter: (id, field, value) => {
+      const project = get().project;
+      const part = project.circuit.parts.find((p) => p.id === id);
+      if (!part || part.parameters[field] === value) return;
+      const control = getPart(part.type).parameters.find((parameter) => parameter.id === field);
+      replaceParameters(project, part, { ...part.parameters, [field]: value }, control?.liveControl);
+    },
+    resetPartParameters: (id) => {
+      const project = get().project;
+      const part = project.circuit.parts.find((item) => item.id === id);
+      if (!part) return;
+      const changed = getPart(part.type).parameters.filter((field) => part.parameters[field.id] !== field.initial);
+      if (!changed.length) return;
+      const { parameters } = createPart(part.type, id);
+      replaceParameters(project, part, parameters, changed.every((field) => field.liveControl));
+    },
+    rotateSelection: () => {
+      const { project, selectedId } = get();
+      if (selectedId === null) return;
+      const angle = quarterTurns[project.rotations?.[selectedId] ?? 0];
+      commit({ ...project, rotations: { ...project.rotations, [selectedId]: angle } });
+    },
+    removeSelection: () => {
+      const { project, selectedId, selectedWireId } = get();
+      if (selectedId !== null) { commit(removePart(project, selectedId)); return; }
+      if (selectedWireId === null) return;
+      const wires = project.circuit.wires.filter((w) => w.id !== selectedWireId);
+      commit({ ...project, circuit: { ...project.circuit, wires }, wireGuides: remainingWireGuides(project, wires) });
+    },
+    arrange: () => {
+      const project = get().project;
+      if (project.circuit.parts.length) commit({ ...project, positions: arrangeCircuit(project), wireGuides: undefined }, { fit: true });
+    },
+    undo: () => { endMove(); const prior = history.undo(get().project); if (prior) apply(prior.project, { newExperiment: prior.replacesProject }); },
+    redo: () => { endMove(); const next = history.redo(get().project); if (next) apply(next.project, { newExperiment: next.replacesProject }); },
+  };
+});

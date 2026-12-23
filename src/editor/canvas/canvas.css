@@ -1,0 +1,102 @@
+.circuit-canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #f7f9f8;
+  color: #233f47;
+  --circuit-trace: #53757a;
+  --circuit-selected: #18757a;
+  --circuit-electron: #148cbd;
+}
+.circuit-canvas .react-flow { background: transparent; }
+.circuit-canvas .react-flow__connection-path { stroke: var(--circuit-selected); stroke-width: 2; stroke-dasharray: 5 4; }
+.circuit-canvas .react-flow__node-part { color: inherit; }
+.circuit-part {
+  position: relative; width: 100%; height: 100%; overflow: visible;
+  /* 横放时，编号/电压在上、名称/电流在下，中间整行保留给符号和左右端子。 */
+  display: grid; grid-template-columns: minmax(0, 1fr) fit-content(70%); grid-template-rows: 1.25rem 1fr 1.25rem;
+  align-items: center; column-gap: 4px; padding: 4px 6px;
+  border-radius: 7px; background: #fff;
+  box-shadow: inset 0 0 0 1px #d8e1e0, 0 1px 2px rgb(23 57 57 / 3%);
+}
+.circuit-part:hover { box-shadow: inset 0 0 0 1px #abc1c1; }
+.circuit-part.is-selected { box-shadow: inset 0 0 0 1.5px var(--circuit-selected), 0 0 0 3px rgb(24 117 122 / 9%); }
+.circuit-part.is-burned { background: #fff4f0; }
+.circuit-damage-label { color: var(--danger); font-weight: 650; }
+.circuit-glyph, .circuit-lever { position: absolute; left: 50%; top: 50%; }
+.circuit-glyph, .circuit-pin-leads { pointer-events: none; }
+.circuit-pin-leads { position: absolute; inset: 0; overflow: visible; }
+.circuit-glyph svg, .circuit-pin-leads {
+  display: block; fill: none; stroke: #2f4b53; stroke-linecap: round; stroke-linejoin: round;
+}
+.circuit-glyph svg { width: 100%; height: 100%; stroke-width: 1.9; }
+.circuit-pin-leads { stroke-width: 1.65; }
+.circuit-label, .circuit-reading {
+  display: contents; font-size: 1rem; line-height: 1.15; pointer-events: none;
+}
+.circuit-label strong { grid-area: 1 / 1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+.circuit-label > span { grid-area: 3 / 1; color: #65777d; font-size: .875rem; }
+.circuit-reading { color: #51676b; font-variant-numeric: tabular-nums; }
+.circuit-reading > span { grid-area: 3 / 2; text-align: right; }
+.circuit-reading > span:first-child:not(:only-child) { grid-row: 1; }
+.circuit-label > *, .circuit-reading > span { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.circuit-part.is-upright { display: block; padding: 0; }
+/* 竖放时保留中轴的符号和上下端子；两侧读数可在数值与单位之间换行。 */
+.circuit-part.is-upright .circuit-label, .circuit-part.is-upright .circuit-reading {
+  position: absolute; top: 50%; width: calc(50% - 19px); max-height: calc(100% - 6px); overflow: hidden;
+  transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+}
+.circuit-part.is-upright .circuit-label { left: 3px; }
+.circuit-part.is-upright .circuit-reading { right: 3px; }
+.circuit-part.is-upright :is(.circuit-label, .circuit-reading) > * { max-width: 100%; }
+.circuit-part.is-upright .circuit-label > span, .circuit-part.is-upright .circuit-reading > span {
+  white-space: normal; text-align: center;
+}
+.circuit-canvas .circuit-lever {
+  width: 35px; height: 29px; padding: 0; transform: translate(-50%, -50%); background: transparent; border: 0; border-radius: 4px;
+}
+.circuit-canvas .circuit-lever:hover { background: rgb(24 117 122 / 8%); }
+.circuit-canvas .circuit-pin {
+  display: grid; place-items: center; background: transparent; border: 0;
+}
+.circuit-pin::before {
+  content: ''; width: 7px; height: 7px; box-sizing: border-box;
+  border: 1.5px solid #526d74; border-radius: 50%; background: white;
+}
+.circuit-pin.shared::before { width: 8px; height: 8px; background: #35545c; border-color: #35545c; }
+.circuit-pin:hover::before, .circuit-pin.connectingfrom::before, .circuit-pin.valid::before {
+  border-color: var(--circuit-selected); box-shadow: 0 0 0 4px rgb(24 117 122 / 16%);
+}
+.circuit-wire { fill: none; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
+.circuit-wire-trace { stroke: var(--circuit-trace); stroke-width: 2; }
+.circuit-wire.is-selected .circuit-wire-trace { stroke: var(--circuit-selected); stroke-width: 2.4; }
+.circuit-wire-halo { stroke: #c9e5e3; stroke-width: 7; }
+.circuit-wire-electrons { fill: none; stroke: var(--circuit-electron); stroke-width: 2.3; }
+.circuit-wire-preview { fill: none; stroke: #82979b; stroke-width: 1.8; stroke-dasharray: 4 4; }
+.circuit-wire-preview.blocked { stroke: #af6323; }
+.circuit-canvas .circuit-zoom {
+  display: flex; align-items: center; gap: 1px; margin: 14px; padding: 3px;
+  background: #fff; border: 1px solid #d9e1e1; border-radius: 7px; box-shadow: 0 2px 5px rgb(23 57 57 / 6%);
+}
+.circuit-zoom button {
+  display: grid; place-items: center; width: 29px; height: 28px; padding: 0;
+  color: #45616b; border: 0; border-radius: 4px; background: transparent;
+}
+.circuit-zoom button:not(:disabled):hover { background: #edf4f3; color: #146366; }
+.circuit-zoom button:disabled { color: #b7c3c7; }
+.circuit-zoom output { min-width: 4ch; font: 1rem/1.5 ui-monospace, Menlo, monospace; text-align: center; }
+.zoom-divider { height: 16px; width: 1px; margin: 0 3px; background: #dce5e4; }
+.circuit-canvas .circuit-flow-key {
+  display: flex; align-items: center; gap: 6px; margin: 21px 15px; padding: 2px 5px;
+  color: #566c73; background: #f7f9f8; font-size: .875rem; pointer-events: none;
+}
+.circuit-flow-key > span { color: var(--circuit-electron); font-size: 1rem; line-height: 1; }
+.circuit-canvas .circuit-routing-note {
+  max-width: calc(100% - 34px); margin: 13px; padding: 5px 9px; border-radius: 5px;
+  background: #fffaf0; border: 1px solid #ebdaba; color: #735622; font-size: 1rem; overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .circuit-canvas .circuit-zoom { margin: 8px; }
+  .circuit-canvas .circuit-flow-key { max-width: calc(100% - 172px); margin: 15px 8px; }
+}
