@@ -1,81 +1,80 @@
 import { terminalKey, type Circuit, type PartInstance, type SimulationMode, type Terminal } from '../circuit/document';
 import type { PartDefinition } from '../parts/definition';
+import { partPorts, type PartPort } from '../parts/ports';
 import { getPart } from '../parts/registry';
 import type { DamageMap } from './ratings';
+import { referenceNodes } from './referenceNetwork';
 import { analyzeWires, type Link } from './wireGraph';
 
-/** 只有确认恰好两个独立引脚的器件才进入测量、约束检查与 KCL。 */
+/** 一件器材只生成一次网表，可包含多个独立测量端口。 */
+export interface NetElement {
+  /** 文档实例。 */ part: PartInstance;
+  /** 元件注册定义。 */ definition: PartDefinition;
+  /** 各端口的拓扑与测量方向。 */ ports: readonly PartPort[];
+}
+
+/** 每个端口分别参与拓扑检查和端点电流守恒。 */
 export interface NetBranch {
-  /** 电路实例及用户参数。 */
-  part: PartInstance;
-  /** 提供本支路的拓扑和网表模型。 */
-  definition: PartDefinition;
-  /** 同一对引脚同时用于测量电压、定向电流和验证参考通路。 */
-  pins: readonly [positive: string, negative: string];
+  /** 所属文档实例。 */ part: PartInstance;
+  /** 所属器材的模型定义。 */ definition: PartDefinition;
+  /** 本支路的端子和约束。 */ port: PartPort;
 }
 
-/** 路径压缩的并查集，用于检查到参考地的通路及理想电压约束环。 */
-class Groups {
-  /** 每个节点当前的代表元。 */
-  private readonly parents: number[];
-  /** 初始时各节点互不连通。 */
-  constructor(size: number) { this.parents = Array.from({ length: size }, (_, i) => i); }
-  /** 查找代表元，缩短后来查询的路径。 */
-  find(index: number): number {
-    while (this.parents[index] !== index) {
-      this.parents[index] = this.parents[this.parents[index]!]!;
-      index = this.parents[index]!;
-    }
-    return index;
-  }
-  /** 合并两个集合；返回 false 说明这两个点本来就已连通。 */
-  join(a: number, b: number): boolean {
-    const left = this.find(a);
-    const right = this.find(b);
-    this.parents[left] = right;
-    return left !== right;
-  }
-}
-
-/** 归并理想导线和显式接地，选好参考点后只把仍可测量的支路交给求解器。 */
-export function resolveNets(circuit: Circuit, mode: SimulationMode, damage: DamageMap) {
-  const connected = new Set<string>();
-  for (const { from, to } of circuit.wires) {
-    connected.add(from.partId);
-    connected.add(to.partId);
-  }
+/** 登记器材引脚与端口；孤立未使用的附加通道可以在自身负端定零。 */
+function collectElements(circuit: Circuit) {
+  const connected = new Set(circuit.wires.flatMap(({ from, to }) => [from.partId, to.partId]));
+  const contacts = new Set(circuit.wires.flatMap(({ from, to }) => [terminalKey(from), terminalKey(to)]));
   const pins = new Map<string, number>();
-  const links: Link[] = [];
+  const elements: NetElement[] = [];
   const branches: NetBranch[] = [];
-  const grounds: { id: string; pin: number }[] = [];
-  let sourceReference: number | undefined;
-  const partIds = new Set<string>();
+  const anchors: number[] = [];
+  const grounds: { /** 地符号实例。 */ id: string; /** 接线端序号。 */ pin: number }[] = [];
+  const ids = new Set<string>();
   for (const part of circuit.parts) {
-    if (partIds.has(part.id)) throw new Error(`元件编号重复：${part.id}`);
-    partIds.add(part.id);
-    // 没有任何外部连线的元件还在布置阶段，不能成为参考点或触发悬空检查。
+    if (ids.has(part.id)) throw new Error(`${part.id} 的元件编号重复`);
+    ids.add(part.id);
     if (!connected.has(part.id)) continue;
     const definition = getPart(part.type);
-    const [a, b] = definition.pins;
-    if (definition.groundPin !== undefined) {
-      if (definition.pins.length !== 1 || a?.id !== definition.groundPin) throw new Error(`${part.id} 的地符号必须声明唯一的接地端子`);
-    } else {
-      if (definition.pins.length !== 2) {
-        throw new Error(`${part.id}（${definition.name}）有 ${definition.pins.length} 个端子；当前仅支持二端支路和单端地，无法确定各端电流`);
-      }
-      if (!a || !b || a.id === b.id) throw new Error(`${part.id} 缺少两个不同的支路测量端子`);
-      branches.push({ part, definition, pins: [a.id, b.id] });
-    }
     for (const pin of definition.pins) {
+      const key = terminalKey({ partId: part.id, pinId: pin.id });
+      if (pins.has(key)) throw new Error(`${part.id} 的引脚重复：${pin.id}`);
       const index = pins.size;
-      pins.set(terminalKey({ partId: part.id, pinId: pin.id }), index);
+      pins.set(key, index);
       if (pin.id === definition.groundPin) grounds.push({ id: part.id, pin: index });
-      if (pin.id === definition.referencePin) sourceReference ??= index;
+      if (pin.id === definition.referencePin) anchors.push(index);
     }
+    if (definition.groundPin !== undefined) {
+      if (definition.pins.length !== 1 || definition.pins[0]?.id !== definition.groundPin) {
+        throw new Error(`${part.id} 的地符号必须声明唯一的接地端子`);
+      }
+      continue;
+    }
+    const ports = partPorts(definition);
+    const portIds = new Set<string>();
+    const used = new Set<string>();
+    for (const port of ports) {
+      if (portIds.has(port.id)) throw new Error(`${part.id} 的端口编号重复：${port.id}`);
+      portIds.add(port.id);
+      const a = terminalKey({ partId: part.id, pinId: port.positive });
+      const b = terminalKey({ partId: part.id, pinId: port.negative });
+      if (a === b || !pins.has(a) || !pins.has(b)) throw new Error(`${part.id} 的端口 ${port.id} 引脚无效`);
+      used.add(port.positive); used.add(port.negative);
+      if (port.reference || (!contacts.has(a) && !contacts.has(b))) anchors.push(pins.get(b)!);
+      branches.push({ part, definition, port });
+    }
+    if (used.size !== definition.pins.length) throw new Error(`${part.id} 有未定义电流路径的引脚`);
+    elements.push({ part, definition, ports });
   }
-  const reference = grounds.length ? pins.size : sourceReference;
-  if (reference === undefined) throw new Error('请添加参考地，或接入带负端参考的电压源');
-  /** 只允许文档中实际声明的端子，导线不能生成新的隐式节点。 */
+  return { pins, elements, branches, anchors, grounds };
+}
+
+/** 先归并导线，再建立端口网络；布局坐标从不参与电气连接判断。 */
+export function resolveNets(circuit: Circuit, mode: SimulationMode, damage: DamageMap) {
+  const { pins, elements, branches, anchors, grounds } = collectElements(circuit);
+  const links: Link[] = [];
+  const reference = grounds.length ? pins.size : anchors[0];
+  if (reference === undefined) throw new Error('请添加参考地，或接入带参考端的电源/测量仪器');
+  /** 从稳定端子标识取得用于 KCL 的接线索引。 */
   function contact(terminal: Terminal) {
     const index = pins.get(terminalKey(terminal));
     if (index === undefined) throw new Error(`不存在的端子：${terminal.partId}.${terminal.pinId}`);
@@ -90,58 +89,20 @@ export function resolveNets(circuit: Circuit, mode: SimulationMode, damage: Dama
   for (const { id, pin } of grounds) links.push({ id, ground: true, from: pin, to: reference });
   const size = pins.size + Number(grounds.length > 0);
   const { net, netCount, postorder } = analyzeWires(size, reference, links);
-  /** 同一条理想导线上的端子归并为同一个电气节点。 */
-  function netNode(partId: string, pinId: string): number {
-    return net[contact({ partId, pinId })]!;
-  }
-  const references = referenceNodes(branches, mode, netCount, netNode, damage);
-  // 不给烧毁件盖章，也不伪造两个独立浮岛间的端电压（如横跨两岛的直流电容）。
-  const observable = branches.filter(({ part: { id }, pins: [a, b] }) =>
-    !damage.has(id) && references[netNode(id, a)] === references[netNode(id, b)]);
-  const measuredWires = postorder.filter(({ bridge }) => bridge && !bridge.ground).length;
+  /** 导线连接到的所有端子共享一个电气节点。 */
+  function netNode(partId: string, pinId: string): number { return net[contact({ partId, pinId })]!; }
+  const references = referenceNodes(branches, mode, netCount, netNode, damage, [0, ...anchors.map((pin) => net[pin]!)]);
+  const observable = branches.filter(({ part, port }) => !damage.has(part.id)
+    && references[netNode(part.id, port.positive)] === references[netNode(part.id, port.negative)]);
+  const liveIds = new Set(observable.map(({ part }) => part.id));
+  const measured = postorder.filter(({ bridge }) => bridge && !bridge.ground).length;
   return {
-    branches: observable, size, contact, postorder, ambiguous: circuit.wires.length - measuredWires,
-    /** 获取引擎使用的数值节点名，用户文本不会进入网表。 */
+    branches: observable, elements: elements.filter(({ part }) => liveIds.has(part.id)), size, contact, postorder,
+    ambiguous: circuit.wires.length - measured,
+    /** 各隔离网络只选择一个局部零点，不建立额外电流路径。 */
     node(partId: string, pinId: string) {
       const index = netNode(partId, pinId);
       return references[index] === index ? '0' : String(index);
     },
   };
-}
-
-/** 保留原有悬空检查；仅为因烧毁而分离的电气网络各选一个参考点，不添加导通支路。 */
-function referenceNodes(
-  branches: NetBranch[], mode: SimulationMode, size: number, node: (id: string, pin: string) => number, damage: DamageMap,
-): number[] {
-  const wiredPaths = new Groups(size);
-  const livePaths = damage.size ? new Groups(size) : wiredPaths;
-  const constraints = new Groups(size);
-  for (const { part, definition, pins: [first, second] } of branches) {
-    const a = node(part.id, first);
-    const b = node(part.id, second);
-    const constraint = definition.connection?.[mode];
-    const burned = damage.has(part.id);
-    if (!burned && constraint === 'ideal-voltage' && !constraints.join(a, b)) {
-      throw new Error(`${part.id} 形成理想电压约束环：电压冲突或电流不唯一`);
-    }
-    if (constraint === 'open') continue;
-    wiredPaths.join(a, b);
-    if (livePaths !== wiredPaths && !burned) livePaths.join(a, b);
-  }
-  for (const { part, pins } of branches) {
-    if (damage.has(part.id)) continue;
-    for (const pin of pins) {
-      if (wiredPaths.find(node(part.id, pin)) !== wiredPaths.find(0)) {
-        throw new Error(`${part.id}.${pin} 悬浮：请为当前模式提供到参考网络的通路`);
-      }
-    }
-  }
-  // 每个分离网络只重命名一个节点为 0，与别的网络共享求解基准但不增加电流路径。
-  const grounds = new Map<number, number>();
-  return Array.from({ length: size }, (_, index) => {
-    const group = livePaths.find(index);
-    const reference = grounds.get(group) ?? index;
-    grounds.set(group, reference);
-    return reference;
-  });
 }

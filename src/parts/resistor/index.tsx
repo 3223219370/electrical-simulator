@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import type { PartDefinition } from '../definition';
 import { buildResistiveDc, resistance, resistivePins } from '../resistive';
 
@@ -8,7 +9,7 @@ function ResistorSymbol() {
 
 /** 线性电阻元件。 */
 export const resistor = {
-  type: 'resistor', name: '电阻', category: '无源元件', description: '线性电阻，电流正方向为 A → B。',
+  type: 'resistor', name: '电阻', category: PartCategory.Passive, description: '线性电阻，电流正方向为 A → B。',
   prefix: 'R', pins: resistivePins,
   parameters: [resistance], Symbol: ResistorSymbol, buildDc: buildResistiveDc,
 } satisfies PartDefinition;

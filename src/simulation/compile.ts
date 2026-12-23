@@ -1,7 +1,7 @@
 import type { Circuit, SimulationMode } from '../circuit/document';
 import type { DcContext } from '../parts/definition';
 import type { Signal, SolveJob } from './protocol';
-import { resolveNets, type NetBranch } from './nets';
+import { resolveNets, type NetElement } from './nets';
 import { compileRatings, type DamageMap } from './ratings';
 import type { PartReading } from './view';
 
@@ -9,6 +9,10 @@ import type { PartReading } from './view';
 export interface Branch {
   /** 文档中的元件编号。 */
   id: string;
+  /** 元件内的稳定端口编号。 */
+  portId: string;
+  /** 多端口读数单独保存，用于绕组续算和双通道显示。 */
+  multiple: boolean;
   /** 电流流入的正端序号。 */
   positive: number;
   /** 电流流出的负端序号。 */
@@ -16,7 +20,7 @@ export interface Branch {
 }
 
 /** 每个播放块最多覆盖最快源的四个周期；无交流时取电路自身的 RC/RL/LC 时间尺度。 */
-function windowSeconds(branches: NetBranch[]): number {
+function windowSeconds(branches: NetElement[]): number {
   const scales = { frequency: 0, resistance: 0, capacitance: 0, inductance: 0 };
   for (const { part, definition } of branches) {
     for (const { id, timeScale } of definition.parameters) {
@@ -31,7 +35,7 @@ function windowSeconds(branches: NetBranch[]): number {
 }
 
 /** 仅接收注册表中的有限数值；所有网表标识符由内部序号生成。 */
-function modelContext({ part, definition }: NetBranch, index: number, node: (pin: string) => string): DcContext {
+function modelContext({ part, definition }: NetElement, index: number, node: (pin: string) => string): DcContext {
   for (const field of definition.parameters) {
     if (!field.schema.safeParse(part.parameters[field.id]).success) throw new Error(`${part.id} 的“${field.label}”参数无效`);
   }
@@ -47,20 +51,26 @@ export function prepare(circuit: Circuit, mode: SimulationMode, damage: DamageMa
   const net = resolveNets(circuit, mode, damage);
   const branches: Branch[] = [];
   const signals: Signal[] = [];
-  const elements = net.branches.map((branch, i) => {
-    const { part, definition: model, pins: [a, b] } = branch;
-    const context = modelContext(branch, i + 1, (pin) => net.node(part.id, pin));
+  const elements = net.elements.map((element, i) => {
+    const { part, definition: model } = element;
+    const context = modelContext(element, i + 1, (pin) => net.node(part.id, pin));
     const dc = model.buildDc(context);
-    if (!dc.currentVector && dc.resistance === undefined) throw new Error(`${part.id} 的二端模型未提供支路电流读法`);
-    const { thermalGlow } = dc;
-    if (thermalGlow && (!Number.isFinite(thermalGlow.ratedPower) || thermalGlow.ratedPower <= 0)) throw new Error(`${part.id} 的额定功率超出范围`);
-    branches.push({ id: part.id, positive: net.contact({ partId: part.id, pinId: a }), negative: net.contact({ partId: part.id, pinId: b }) });
-    signals.push({ id: part.id, positive: context.node(a), negative: context.node(b), currentVector: dc.currentVector,
-      resistance: dc.resistance, thermalGlow });
     return { part, context, dc, model };
   });
-  const duration = mode === 'transient' ? windowSeconds(net.branches) : 0;
-  const ratings = net.branches.flatMap(({ part, definition }) => compileRatings(part, definition.parameters, mode));
+  const byId = new Map(elements.map((element) => [element.part.id, element]));
+  for (const { part, port, definition } of net.branches) {
+    const { context, dc } = byId.get(part.id)!;
+    const meter = definition.ports ? dc.ports?.[port.id] : dc;
+    if (!meter || (!meter.currentVector && meter.resistance === undefined)) throw new Error(`${part.id}·${port.label} 未提供支路电流读法`);
+    const { thermalGlow } = meter;
+    if (thermalGlow && (!Number.isFinite(thermalGlow.ratedPower) || thermalGlow.ratedPower <= 0)) throw new Error(`${part.id} 的额定功率超出范围`);
+    branches.push({ id: part.id, portId: port.id, multiple: !!definition.ports,
+      positive: net.contact({ partId: part.id, pinId: port.positive }), negative: net.contact({ partId: part.id, pinId: port.negative }) });
+    signals.push({ id: part.id, portId: port.id, positive: context.node(port.positive), negative: context.node(port.negative),
+      currentVector: meter.currentVector, resistance: meter.resistance, thermalGlow });
+  }
+  const duration = mode === 'transient' ? windowSeconds(net.elements) : 0;
+  const ratings = net.elements.flatMap(({ part, definition }) => compileRatings(part, definition.parameters, mode));
   const vectors = new Set<string>();
   for (const { positive, negative, currentVector } of signals) {
     if (positive !== '0') vectors.add(`v(${positive})`);
@@ -83,7 +93,7 @@ export function prepare(circuit: Circuit, mode: SimulationMode, damage: DamageMa
     for (const vector of vectors) lines.push(`.save ${vector}`);
     lines.push(duration ? `.tran ${step} ${duration} 0 ${step} UIC` : '.op', '.end');
     return { netlist: lines.join('\n'), duration,
-      signals: signals.map((s) => ({ ...s, initialThermalLoad: Object.hasOwn(readings, s.id) ? readings[s.id]?.thermalLoad : undefined })) };
+      signals: signals.map((s) => ({ ...s, initialThermalLoad: readings[s.id]?.ports?.[s.portId]?.thermalLoad ?? readings[s.id]?.thermalLoad })) };
   }
   return { net, branches, duration, job, ratings, noVectors: vectors.size === 0 };
 }

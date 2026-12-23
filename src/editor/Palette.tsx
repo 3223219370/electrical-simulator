@@ -2,6 +2,7 @@ import { useStoreApi } from '@xyflow/react';
 import { CircuitBoard } from 'lucide-react';
 import type { Point } from '../circuit/document';
 import type { PartDefinition } from '../parts/definition';
+import { PartCategory } from '../parts/categories';
 import { parts } from '../parts/registry';
 import { useEditor } from './store';
 import { PART_SIZE } from './canvas/geometry';
@@ -9,12 +10,7 @@ import { PART_SIZE } from './canvas/geometry';
 /** 本应用内部的拖放数据标识。 */
 export const partDragType = 'application/x-circuitlab-part';
 
-const groups = new Map<string, PartDefinition[]>();
-for (const definition of parts) {
-  const group = groups.get(definition.category);
-  if (group) group.push(definition);
-  else groups.set(definition.category, [definition]);
-}
+const groups = Object.values(PartCategory).map((name) => ({ name, entries: parts.filter((part) => part.category === name) }));
 
 const nearby = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 
@@ -59,11 +55,12 @@ export function Palette() {
   return <aside className="library side-panel">
     <div className="side-title"><CircuitBoard size={17} /><h2>元件库</h2><span className="count">{parts.length}</span></div>
     <p className="panel-caption">拖入画布，或点击添加</p>
-    <div className="library-groups">{Array.from(groups, ([name, entries]) =>
+    <div className="library-groups">{groups.map(({ name, entries }) =>
       <section className="library-group" key={name}>
-        <h3>{name}</h3>
+        <h3>{name}<span className="count">{entries.length}</span></h3>
         <div className="library-grid">{entries.map((definition) =>
           <PaletteItem key={definition.type} definition={definition} onAdd={addAtCenter} />)}</div>
+        {name === PartCategory.Reference && <p className="small-note library-wire-note">导线：拖动一个接线端子到另一个端子即可连接。</p>}
       </section>)}</div>
   </aside>;
 }

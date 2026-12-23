@@ -4,6 +4,8 @@ import type { ThermalGlow } from '../parts/definition';
 export interface Signal {
   /** 用于精确报告坏向量所在的器件。 */
   id: string;
+  /** 同一元件的测量端口，用于多绕组和多通道续算。 */
+  portId: string;
   /** 正端的节点名；"0" 已知为零，不向引擎索取。 */
   positive: string;
   /** 负端的节点名。 */

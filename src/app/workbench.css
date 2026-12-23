@@ -50,6 +50,7 @@ h2, h3, p, dl, dd { margin: 0; }
 .library-group h3, .inspector-section h3 {
   font-weight: 600; font-size: 1rem; line-height: 1.5; color: #50636e; letter-spacing: .04em;
 }
+.library-group h3 { display: flex; align-items: center; gap: 8px; }
 .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
 .library-item {
   display: grid; place-items: center; align-content: start; gap: 6px; min-width: 0; padding: 12px 5px 8px;
@@ -85,6 +86,8 @@ h2, h3, p, dl, dd { margin: 0; }
 .parameter-input .unit { margin-right: 8px; color: var(--muted); }
 .parameter-unit { flex: none; max-width: 45%; margin-right: 2px; padding: 3px 5px; border: 0; background: transparent; color: var(--muted); }
 .parameter-unit:focus-visible { outline-offset: 0; }
+.parameter-choice { display: block; width: 100%; min-width: 0; margin-top: 5px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.parameter-slider { display: block; width: 100%; margin: 8px 0 0; accent-color: var(--accent); }
 .parameter-input.invalid { border-color: var(--danger); }
 .parameter-apply { position: absolute; right: 0; top: -4px; width: 23px; height: 23px; }
 .inline-error { display: block; color: var(--danger); font-size: 1rem; margin-top: 4px; }
@@ -99,12 +102,19 @@ h2, h3, p, dl, dd { margin: 0; }
 .meter:only-child { grid-column: 1 / -1; }
 .meter dt, .meter small { color: var(--muted); font-size: .875rem; }
 .meter dd { margin-top: 3px; font: 550 clamp(1rem, 1.2vw, 1.125rem)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.part-state { color: var(--accent); margin: 0 0 8px; font-size: .875rem; }
+.instrument-reading { margin-bottom: 8px; }
+.port-readings + .port-readings { margin-top: 13px; }
+.port-readings h4 { margin: 0 0 6px; font-size: .875rem; font-weight: 550; color: var(--muted); }
 .section-line { flex-wrap: wrap; }
 .section-line h3 { margin: 0; }
 .mini-segments { display: inline-flex; gap: 1px; border: 1px solid var(--line); border-radius: 5px; }
 .mini-segments button { border: 0; background: transparent; padding: 4px 7px; border-radius: 4px; }
 .mini-segments .active { color: #125b61; background: #e9f2f1; }
 .scope-plot { width: 100%; min-width: 0; height: 9rem; margin: 8px 0 2px; }
+.scope-legend { display: flex; gap: 14px; margin-top: 8px; font-size: .875rem; }
+.scope-legend span { color: #176b70; }
+.scope-legend span + span { color: #b87523; }
 .small-note { margin-top: 6px; font-size: .875rem; }
 .inspector-empty { margin: 34px 0; color: var(--muted); }
 .inspector-empty p { margin: 9px 0 3px; color: var(--ink); }
@@ -131,6 +141,7 @@ h2, h3, p, dl, dd { margin: 0; }
   .library > .panel-caption, .library .side-title .count { display: none; }
   .library-groups { display: flex; gap: 15px; overflow-x: auto; padding-bottom: 4px; }
   .library-group { flex: none; margin-top: 7px; }
+  .library-wire-note { max-width: 9rem; }
   .library-grid { display: flex; gap: 5px; margin-top: 3px; }
   .library-item { width: 6rem; padding: 6px 4px; gap: 2px; }
   .library-symbol, .library-symbol svg { height: 20px; }

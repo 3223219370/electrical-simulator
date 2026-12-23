@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import type { DcContext, PartDefinition, SymbolProps } from '../definition';
 import { resistivePins } from '../resistive';
@@ -12,7 +13,7 @@ function SwitchSymbol({ closed = false }: SymbolProps) {
 
 /** 有限触点电阻避免短接储能器件时产生数学冲激，断态漏电也计入电流。 */
 export const manualSwitch = {
-  type: 'switch', name: '开关', category: '控制与半导体', prefix: 'S', pins: resistivePins,
+  type: 'switch', name: '开关', category: PartCategory.Control, prefix: 'S', pins: resistivePins,
   description: '闭合电阻 1 mΩ，断开电阻 1 GΩ。断开时保留有限漏电。',
   parameters: [{ id: 'closed', label: '闭合状态', unit: '', initial: 0, toggleLabels: ['断开', '闭合'], liveControl: true,
     schema: z.number().int().min(0).max(1) }],

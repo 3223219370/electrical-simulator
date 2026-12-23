@@ -10,10 +10,30 @@ import { inductor } from './inductor';
 import { lamp } from './lamp';
 import { resistor } from './resistor';
 import { manualSwitch } from './switch';
+import { battery, batteryPack, realSource } from './battery';
+import { rheostat } from './rheostat';
+import { resistanceBox } from './resistance-box';
+import { fuse } from './fuse';
+import { relay } from './relay';
+import { thermistor } from './thermistor';
+import { photoresistor } from './photoresistor';
+import { led } from './led';
+import { transformer } from './transformer';
+import { electromagnet } from './electromagnet';
+import { motor } from './motor';
+import { bell } from './bell';
+import { voltmeter } from './voltmeter';
+import { galvanometer } from './galvanometer';
+import { multimeter } from './multimeter';
+import { oscilloscope } from './oscilloscope';
 
 /** 新增元件的唯一登记入口；列表顺序也是元件库的显示顺序。 */
 export const parts: readonly PartDefinition[] = [
-  dcSource, acSource, lamp, resistor, capacitor, inductor, manualSwitch, diode, ammeter, ground,
+  battery, batteryPack, dcSource, realSource, acSource,
+  resistor, lamp, rheostat, resistanceBox, capacitor, inductor,
+  manualSwitch, fuse, relay, diode, led, thermistor, photoresistor,
+  transformer, electromagnet, motor, bell,
+  ammeter, voltmeter, galvanometer, multimeter, oscilloscope, ground,
 ];
 
 const byType = new Map(parts.map((part) => [part.type, part]));

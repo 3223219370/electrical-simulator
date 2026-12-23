@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import type { DcContext, PartDefinition, TransientContext } from '../definition';
 import { resistivePins } from '../resistive';
@@ -16,7 +17,7 @@ function capacitorModel({ index, node, value }: DcContext, initial: number) {
 
 /** 电容的记忆量为 A 相对 B 的电压。 */
 export const capacitor = {
-  type: 'capacitor', name: '电容', category: '无源元件', prefix: 'C', pins: resistivePins,
+  type: 'capacitor', name: '电容', category: PartCategory.Passive, prefix: 'C', pins: resistivePins,
   description: '按端电压储能；直流稳态开路，瞬态从上次电压继续充放电。',
   connection: { dc: 'open' },
   parameters: [{ id: 'capacitance', label: '电容', unit: 'F', timeScale: 'capacitance', initial: 0.001, schema: z.number().positive() }],

@@ -39,15 +39,15 @@ function PartInspector({ part, transient }: {
         <button type="button" className="part-action danger-action" title="删除元件及相连导线" onClick={remove}><Trash size={16} />删除</button>
       </div></div>
     <p className="part-name">{definition.name}</p><p className="part-description">{definition.description}</p>
-    {damage && <DamageNotice damage={damage} onRepair={() => repairPart(part.id)} />}
+    {damage && <DamageNotice damage={damage} label={definition.damageLabel ?? '已烧毁'} onRepair={() => repairPart(part.id)} />}
     {definition.parameters.length > 0 && <section className="inspector-section"><h3>参数设置</h3>
       {definition.parameters.map((field) => <ParameterField key={`${resetCount}:${field.id}`}
         partId={part.id} field={field} value={part.parameters[field.id]!} />)}
     </section>}
-    {!damage && <section className="inspector-section"><h3>实时读数</h3><Readings id={part.id} transient={transient} reference={reference} />
+    {!damage && <section className="inspector-section"><h3>实时读数</h3><Readings part={part} transient={transient} />
       {transient && !reference && <p className="small-note">有效值和平均功率按当前仿真窗口统计。</p>}
     </section>}
-    {!damage && transient && !reference && <Suspense fallback={<p className="small-note">正在加载波形视图…</p>}><Scope id={part.id} /></Suspense>}
+    {!damage && transient && !reference && <Suspense fallback={<p className="small-note">正在加载波形视图…</p>}><Scope part={part} /></Suspense>}
   </div>;
 }
 

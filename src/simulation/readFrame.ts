@@ -12,9 +12,11 @@ export function readFrame(program: Program, timeline: Timeline, index: number, s
     const voltage = trace.voltage[index]!;
     const current = trace.current[index]!;
     const thermalLoad = trace.thermalLoad?.[index];
-    parts[branch.id] = { voltage, current, power: voltage * current, thermalLoad,
+    const reading = { voltage, current, power: voltage * current, thermalLoad,
       brightness: thermalLoad === undefined ? undefined : Math.min(1, thermalLoad),
       voltageRms: trace.voltageRms, currentRms: trace.currentRms, meanPower: trace.meanPower };
+    if (!parts[branch.id]) parts[branch.id] = { ...reading, ports: branch.multiple ? Object.create(null) : undefined };
+    if (branch.multiple) parts[branch.id]!.ports![branch.portId] = reading;
     injections[branch.positive] = injections[branch.positive]! - current;
     injections[branch.negative] = injections[branch.negative]! + current;
   });

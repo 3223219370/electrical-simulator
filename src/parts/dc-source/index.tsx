@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import type { DcContext, PartDefinition } from '../definition';
 
@@ -12,7 +13,7 @@ function SourceSymbol() {
 
 /** 独立直流源；电流正方向采用流入正极的被动符号约定。 */
 export const dcSource = {
-  type: 'dc-source', name: '直流电压源', category: '电源',
+  type: 'dc-source', name: '直流电压源', category: PartCategory.Power, source: true,
   description: '保持设定的端电压。供电时电流流出正极，吸收功率为负。', prefix: 'V', referencePin: negative,
   pins: [{ id: positive, label: '+', side: 'left' }, { id: negative, label: '−', side: 'right' }],
   connection: { dc: 'ideal-voltage', transient: 'ideal-voltage' },

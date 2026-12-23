@@ -1,23 +1,10 @@
 import { create } from 'zustand';
+import type { PortReading } from '../parts/ports';
 
 /** 按元件定义的引脚顺序采用被动符号约定，电流流入正参考端为正。 */
-export interface PartReading {
-  /** 两端电压，V。 */
-  voltage: number;
-  /** 支路电流，A。 */
-  current: number;
-  /** 瞬时吸收功率，W；负数表示向电路供能。 */
-  power: number;
-  /** 白炽灯由耗散功率得到的相对亮度，0 到 1。 */
-  brightness?: number;
-  /** 灯丝的相对热负荷，可超过 1；仅用于接续求解，界面取 brightness。 */
-  thermalLoad?: number;
-  /** 统计窗口的电压有效值，V。 */
-  voltageRms?: number;
-  /** 统计窗口的电流有效值，A。 */
-  currentRms?: number;
-  /** 统计窗口的平均有功功率，W。 */
-  meanPower?: number;
+export interface PartReading extends PortReading {
+  /** 多端元件各支路读数；顶层读数对应第一个端口。 */
+  ports?: Record<string, PortReading>;
 }
 
 /** 一份由仿真驱动的显示状态；画布、仪表和状态栏订阅同一帧。 */

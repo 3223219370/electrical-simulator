@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import type { DcContext, NumberParameter, PartDefinition, SymbolProps } from '../definition';
 import { buildResistiveDc, resistance, resistivePins } from '../resistive';
@@ -22,7 +23,7 @@ function LampSymbol({ brightness = 0 }: SymbolProps) {
 
 /** 固定工作电阻；额定耗散功率由 U²/R 得到，不重复保存额定功率。 */
 export const lamp = {
-  type: 'lamp', name: '灯泡', category: '无源元件', prefix: 'LP', pins: resistivePins,
+  type: 'lamp', name: '灯泡', category: PartCategory.Passive, prefix: 'LP', pins: resistivePins,
   description: '灯丝按固定电阻建模；耗散功率决定亮度，瞬态发光与冷却有热惯性。',
   parameters: [{ ...resistance, initial: 10 }, lampRatedVoltage],
   Symbol: LampSymbol,

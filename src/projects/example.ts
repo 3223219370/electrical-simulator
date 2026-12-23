@@ -1,4 +1,4 @@
-import { DOCUMENT_VERSION, type CircuitDocument, type SimulationMode } from '../circuit/document';
+import { DOCUMENT_VERSION, type CircuitDocument } from '../circuit/document';
 import { acSource } from '../parts/ac-source';
 import { ammeter } from '../parts/ammeter';
 import { capacitor } from '../parts/capacitor';
@@ -10,26 +10,8 @@ import { createPart } from '../parts/registry';
 import { resistance, resistivePins } from '../parts/resistive';
 import { resistor } from '../parts/resistor';
 import { manualSwitch } from '../parts/switch';
-
-/** 实例编号、注册类型、左上角坐标及实验刻意偏离默认值的参数。 */
-type Placement = readonly [id: string, type: string, x: number, y: number, parameters?: Record<string, number>];
-/** 一条无方向导线的两个端点。 */
-type WireEnds = readonly [fromId: string, fromPin: string, toId: string, toPin: string];
-/** 示例选择器的预览和建图共用同一条目。 */
-interface ProjectExample {
-  /** 稳定的选择值，不写入用户文档。 */
-  id: string;
-  /** 示例的中文名称。 */
-  name: string;
-  /** 描述电路接法及可以观察的现象。 */
-  description: string;
-  /** 载入后用于求解的模式。 */
-  mode: SimulationMode;
-  /** 初始位置和器件。 */
-  parts: readonly Placement[];
-  /** 按端子而不是位置保存的接线。 */
-  wires: readonly WireEnds[];
-}
+import { schoolExamples } from './examples/school';
+import type { ProjectExample } from './examples/types';
 
 const [{ id: a }, { id: b }] = resistivePins;
 const [{ id: plus }, { id: minus }] = dcSource.pins;
@@ -84,7 +66,7 @@ const rectifier: ProjectExample = {
 };
 
 /** 默认电路位于首位；选择器和初始画布不会各自维护另一份示例。 */
-export const projectExamples = [series, parallel, rc, rectifier] as const;
+export const projectExamples = [series, parallel, rc, rectifier, ...schoolExamples] as const;
 
 /** 每次载入都创建独立的元件、参数、接线及坐标，避免编辑污染下一次载入。 */
 export function createProjectExample(example: ProjectExample): CircuitDocument {

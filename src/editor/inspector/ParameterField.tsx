@@ -91,6 +91,7 @@ function NumericParameter({ field, value, preferredFactor, onUnitChange, onApply
 /** 从注册定义生成操作；切换数值单位不会改变开关字段或存档结构。 */
 export function ParameterField({ partId, field, value }: ParameterFieldProps) {
   const setParameter = useEditor((s) => s.setParameter);
+  const id = useId();
   const [preferredFactor, setPreferredFactor] = useState(() => engineeringUnit(value, field.unit).factor);
   if (field.toggleLabels) return <div className="parameter toggle-field">
     <span>{field.label}</span>
@@ -98,6 +99,18 @@ export function ParameterField({ partId, field, value }: ParameterFieldProps) {
       <span className="switch-track"><i /></span>{field.toggleLabels[value ? 1 : 0]}
     </button>
   </div>;
-  return <NumericParameter key={value} field={field} value={value} preferredFactor={preferredFactor}
-    onUnitChange={setPreferredFactor} onApply={(next) => setParameter(partId, field.id, next)} />;
+  if (field.choices) return <div className="parameter">
+    <label htmlFor={id}>{field.label}</label>
+    <select id={id} className="parameter-choice" value={value}
+      onChange={(event) => setParameter(partId, field.id, Number(event.target.value))}>
+      {field.choices.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+    </select>
+  </div>;
+  return <>
+    <NumericParameter key={value} field={field} value={value} preferredFactor={preferredFactor}
+      onUnitChange={setPreferredFactor} onApply={(next) => setParameter(partId, field.id, next)} />
+    {field.slider && <input className="parameter-slider" type="range" title={field.label} value={value}
+      min={field.slider.min} max={field.slider.max} step={field.slider.step}
+      onChange={(event) => setParameter(partId, field.id, Number(event.target.value))} />}
+  </>;
 }

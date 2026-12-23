@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import type { DcContext, PartDefinition } from '../definition';
 import { resistivePins } from '../resistive';
 
@@ -9,12 +10,18 @@ function AmmeterSymbol() {
 
 /** 串接的理想零压降电流表。 */
 export const ammeter = {
-  type: 'ammeter', name: '电流表', category: '测量与参考', prefix: 'AM', pins: resistivePins,
+  type: 'ammeter', name: '电流表', category: PartCategory.Instrument, instrument: 'ammeter', prefix: 'AM', pins: resistivePins,
   description: '理想串联电流表，A → B 为正，无额外压降。', parameters: [], Symbol: AmmeterSymbol,
   connection: { dc: 'ideal-voltage', transient: 'ideal-voltage' },
   /** 零伏独立源的 MNA 支路未知量就是带符号的表读数。 */
   buildDc({ index, node }: DcContext) {
     const name = `v${index}`;
     return { lines: [`${name} ${node('a')} ${node('b')} 0`], currentVector: `i(${name})` };
+  },
+  /** 主读数为直流带符号电流，时域采用已求得的窗口有效值。 */
+  present(_parameters, reading) {
+    if (!reading) return { state: '串联测量' };
+    return { measurement: { label: reading.currentRms === undefined ? '电流' : '电流有效值',
+      value: reading.currentRms ?? reading.current, unit: 'A' } };
   },
 } satisfies PartDefinition;

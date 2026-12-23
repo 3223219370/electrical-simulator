@@ -23,6 +23,7 @@ export function engineeringUnit(value: number, unit: string) {
 
 /** 画布、属性栏和示波器统一使用四位有效数字和 SI 前缀。 */
 export function formatReading(value: number, unit: string): string {
+  if (value === Infinity) return 'OL';
   const display = engineeringUnit(value, unit);
   return `${Number((value / display.factor).toPrecision(4))} ${display.unit}`.trim();
 }

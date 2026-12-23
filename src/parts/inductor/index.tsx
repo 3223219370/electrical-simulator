@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import type { DcContext, PartDefinition, TransientContext } from '../definition';
 import { resistivePins } from '../resistive';
@@ -16,7 +17,7 @@ function inductorModel({ index, node, value }: DcContext, initial: number) {
 
 /** 直流稳态短路但仍保留可测电流。 */
 export const inductor = {
-  type: 'inductor', name: '电感', category: '无源元件', prefix: 'L', pins: resistivePins,
+  type: 'inductor', name: '电感', category: PartCategory.Passive, prefix: 'L', pins: resistivePins,
   description: '按支路电流储能；直流稳态等效短路，瞬态保持电流连续。',
   connection: { dc: 'ideal-voltage' },
   parameters: [{ id: 'inductance', label: '电感', unit: 'H', timeScale: 'inductance', initial: 0.1, schema: z.number().positive() }],

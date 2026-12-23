@@ -65,6 +65,18 @@
   border: 1.5px solid #526d74; border-radius: 50%; background: white;
 }
 .circuit-pin.shared::before { width: 8px; height: 8px; background: #35545c; border-color: #35545c; }
+.circuit-pin-label { position: absolute; pointer-events: none; font: 10px/1.2 ui-monospace, Menlo, monospace; color: #526d74; background: #fff; }
+.circuit-pin-label[data-side="left"] { transform: translate(calc(-100% - 7px), -50%); }
+.circuit-pin-label[data-side="right"] { transform: translate(7px, -50%); }
+.circuit-pin-label[data-side="top"] { transform: translate(-50%, calc(-100% - 7px)); }
+.circuit-pin-label[data-side="bottom"] { transform: translate(-50%, 7px); }
+.motor-rotor { animation: motor-turn 1s linear infinite; }
+.bell-moving { animation: bell-swing .16s ease-in-out infinite alternate; }
+@keyframes motor-turn { to { transform: rotate(360deg); } }
+@keyframes bell-swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .motor-rotor, .bell-moving { animation: none; }
+}
 .circuit-pin:hover::before, .circuit-pin.connectingfrom::before, .circuit-pin.valid::before {
   border-color: var(--circuit-selected); box-shadow: 0 0 0 4px rgb(24 117 122 / 16%);
 }

@@ -1,3 +1,4 @@
+import { PartCategory } from '../categories';
 import { z } from 'zod';
 import { dcSource } from '../dc-source';
 import type { DcContext, PartDefinition, TransientContext } from '../definition';
@@ -16,7 +17,7 @@ function sourceModel({ index, node }: DcContext, waveform: string) {
 
 /** 零直流偏置；峰值与频率均使用基本单位。 */
 export const acSource = {
-  type: 'ac-source', name: '正弦电压源', category: '电源', prefix: 'VAC', pins: dcSource.pins,
+  type: 'ac-source', name: '正弦电压源', category: PartCategory.Power, source: true, prefix: 'VAC', pins: dcSource.pins,
   referencePin: dcSource.referencePin, connection: dcSource.connection,
   description: '正弦波，电压参数为峰值。直流工作点取零偏置。',
   parameters: [

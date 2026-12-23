@@ -1,5 +1,6 @@
 import type { PartInstance, SimulationMode } from '../circuit/document';
 import type { NumberParameter } from '../parts/definition';
+import type { PortReading } from '../parts/ports';
 import type { PartReading } from './view';
 
 const measurements = {
@@ -30,7 +31,7 @@ interface RatingCheck extends Omit<PartDamage, 'measured'> {
   /** 所属元件编号。 */
   partId: string;
   /** 已由求解结果计算的读数。 */
-  measurement: keyof PartReading;
+  measurement: keyof PortReading;
 }
 
 /** 给已参与求解的元件提取额定规则，并核对配置是否可用。 */
