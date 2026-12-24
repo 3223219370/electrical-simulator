@@ -11,6 +11,10 @@ export interface EditorState {
   viewportKey: number;
   /** 当前是否自动计算和播放。 */
   running: boolean;
+  /** 当前实验中独立静音的电铃，不属于电气参数或项目存档。 */
+  mutedBells: ReadonlySet<string>;
+  /** 只改变指定电铃的声音，不重启求解或改变振铃动画。 */
+  toggleBellMuted: (id: string) => void;
   /** 当前实验中的烧毁实例；不随项目文件保存。 */
   damage: DamageMap;
   /** 记录同一求解窗口中触发的烧毁。 */
@@ -43,6 +47,7 @@ export interface EditorState {
   add: (type: string, position: Point) => void;
   /** 建立引脚间的无向连接。 */
   connect: (from: Terminal, to: Terminal) => void;
+  /** 将同一根万用表红表笔移至另一个插孔。 */ replugMeter: (id: string, target: string) => void;
   /** 开始一次拖动历史事务。 */
   beginMove: () => void;
   /** 应用拖动或键盘移动。 */
@@ -63,6 +68,14 @@ export interface EditorState {
   rotateSelection: () => void;
   /** 移除选中项；元件的所有关联线同时移除。 */
   removeSelection: () => void;
+  /** 将当前元件的参数和布局复制到当前页面的剪贴板。 */
+  copySelection: () => void;
+  /** 复制后移除当前元件及关联线；删除可撤销。 */
+  cutSelection: () => void;
+  /** 粘贴为独立元件并选中，整次操作只产生一条撤销记录。 */
+  pasteSelection: () => void;
+  /** 直接创建选中元件的副本，不改变剪贴板。 */
+  duplicateSelection: () => void;
   /** 重新规划元件布局。 */
   arrange: () => void;
   /** 撤销一步。 */

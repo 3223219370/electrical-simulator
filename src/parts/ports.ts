@@ -1,5 +1,6 @@
 import type { SimulationMode } from '../circuit/document';
 import type { PartDefinition } from './definition';
+import type { MeterWindow } from './multimeter/waveform';
 
 /** 一个可独立测量且满足端口电流守恒的二端支路。 */
 export interface PartPort {
@@ -9,10 +10,12 @@ export interface PartPort {
   /** 电流流出端的引脚编号。 */ negative: string;
   /** 各模式下的直流通路与理想电压约束。 */ connection?: Partial<Record<SimulationMode, 'open' | 'ideal-voltage'>>;
   /** 隔离绕组、差分探针允许以负端作为所在浮置网络的局部基准。 */ reference?: boolean;
+  /** 固定插孔的保护电流，A；超过时由工作台断开整件仪器。 */ currentLimit?: number;
 }
 
 /** 可跨求解块传递的端口物理量；显示与模型消费同一份读数。 */
 export interface PortReading {
+  /** 已选测量档的窗口结果。 */ meterWindow?: MeterWindow;
   /** 正端相对负端的电压，V。 */ voltage: number;
   /** 流入正端的电流，A。 */ current: number;
   /** 瞬时吸收功率，W。 */ power: number;

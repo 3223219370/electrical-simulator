@@ -3,6 +3,7 @@ import { useCallback } from 'react';
 import { CircuitCanvas } from '../editor/CircuitCanvas';
 import { Inspector } from '../editor/Inspector';
 import { Palette } from '../editor/Palette';
+import { BellAudio } from '../editor/audio/BellAudio';
 import { WorkbenchToolbar } from '../editor/toolbar/WorkbenchToolbar';
 import { useEditor } from '../editor/store';
 import type { DamageMap } from '../simulation/ratings';
@@ -28,14 +29,14 @@ function SimulationController() {
   return null;
 }
 
-/** 工作台只编排各区域；仅将 React Flow 视口共享给画布和元件库。 */
+/** 画布、元件库和仪表检查器共享同一画布，NCV 可读取当前真实导线路径。 */
 export function Workbench() {
   useEditorShortcuts();
   return <main className="workbench">
     <SimulationController />
+    <BellAudio />
     <div className="workspace-header"><WorkbenchToolbar /></div>
-    <ReactFlowProvider><Palette /><CircuitCanvas /></ReactFlowProvider>
-    <Inspector />
+    <ReactFlowProvider><Palette /><CircuitCanvas /><Inspector /></ReactFlowProvider>
     <WorkspaceFooter />
   </main>;
 }

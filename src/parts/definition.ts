@@ -3,6 +3,15 @@ import type { ZodNumber } from 'zod';
 import type { SimulationMode } from '../circuit/document';
 import type { PartCategory } from './categories';
 import type { PartPort, PortReading } from './ports';
+import type { MeterAnalysis } from './multimeter/waveform';
+
+/** 元件外框尺寸；节点、端子、自动布局与避障共用，单位为画布像素。 */
+export interface PartSize {
+  /** 初始朝向的外框宽度；电路符号卡片旋转时保持不变。 */
+  readonly width: number;
+  /** 外框高度，需为符号、文字和引线留出空间。 */
+  readonly height: number;
+}
 
 /** 引脚标识用于电气连接；位置仅用于绘制符号。 */
 export interface PinDefinition {
@@ -62,6 +71,7 @@ export interface ThermalGlow {
 
 /** 模型可以输出多个器件，以支持组合模块。 */
 export interface PortModel {
+  /** 当前量程所需的原始波形分析。 */ meterAnalysis?: MeterAnalysis;
   /** 引擎可直接返回的支路电流向量名（如电压源）。 */
   currentVector?: string;
   /** 线性电阻支路用端电压除以此值读取电流，无需额外探针。 */
@@ -125,6 +135,8 @@ export interface PartDefinition {
   ports?: readonly PartPort[];
   /** 通过磁耦合传能的端口；电阻档检查也要识别另一侧的外部电源。 */
   coupledPorts?: readonly string[];
+  /** 可在元件代码中单独设置宽高；省略时沿用默认外框。 */
+  size?: PartSize;
   /** 多引脚符号使用较高的绘图区，引线计算复用该尺寸。 */
   symbolHeight?: number;
   /** 用户可编辑的参数。 */
@@ -138,7 +150,9 @@ export interface PartDefinition {
   /** 仪器专属交互和读数类型。 */
   instrument?: 'voltmeter' | 'ammeter' | 'galvanometer' | 'multimeter' | 'scope';
   /** 电阻档向被测电路供给测试电流，必须排除其他电源。 */
-  resistanceMeasurement?: (parameters: Record<string, number>) => boolean;
+  resistanceMeasurement?: (parameters: Record<string, number>, portId: string) => boolean;
+  /** 内置周期测试源的频率，参与时域窗口选择。 */
+  testFrequency?: (parameters: Record<string, number>) => number | undefined;
   /** 保险丝使用熔断用语，其余元件沿用烧毁。 */
   damageLabel?: string;
   /** 数值参数与求解结果派生出的显示状态。 */

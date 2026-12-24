@@ -1,6 +1,6 @@
 import { Handle, Position } from '@xyflow/react';
-import type { PinDefinition } from '../../parts/definition';
-import { PART_SIZE, PIN_HIT_SIZE, pinPlacement } from './geometry';
+import type { PartSize, PinDefinition } from '../../parts/definition';
+import { PIN_HIT_SIZE, pinPlacement } from './geometry';
 
 /** 图形相对完整节点的尺寸；各方向保持相同符号尺寸。 */
 export const GLYPH_SIZE = { width: 84, height: 28 } as const;
@@ -14,21 +14,23 @@ interface TerminalProps {
   rotation: number;
   /** 多引脚图形的绘图区高度，引线和符号使用同一个值。 */
   glyphHeight: number;
+  /** 与节点外框和路由障碍物一致的尺寸。 */
+  size: PartSize;
   /** 至少接入两条导线的 pinId。 */
   sharedPins?: ReadonlySet<string>;
 }
 
 /** 从符号边缘接到真正的交互锚点；画线和拖线命中位置与避障端口使用同一坐标。 */
-export function PartTerminals({ pins, rotation, glyphHeight, sharedPins }: TerminalProps) {
+export function PartTerminals({ pins, rotation, glyphHeight, size, sharedPins }: TerminalProps) {
   const sideways = rotation % 180 !== 0;
   const width = sideways ? glyphHeight : GLYPH_SIZE.width;
   const height = sideways ? GLYPH_SIZE.width : glyphHeight;
-  const placed = pins.map((pin) => ({ pin, ...pinPlacement(pin, rotation) }));
+  const placed = pins.map((pin) => ({ pin, ...pinPlacement(pin, rotation, size) }));
   return <>
-    <svg className="circuit-pin-leads" width={PART_SIZE.width} height={PART_SIZE.height}>
+    <svg className="circuit-pin-leads" width={size.width} height={size.height}>
       {placed.map(({ pin, side, x, y }) => {
-        const endX = PART_SIZE.width / 2 + (x / PART_SIZE.width - 0.5) * width;
-        const endY = PART_SIZE.height / 2 + (y / PART_SIZE.height - 0.5) * height;
+        const endX = size.width / 2 + (x / size.width - 0.5) * width;
+        const endY = size.height / 2 + (y / size.height - 0.5) * height;
         const vertical = side === 'top' || side === 'bottom';
         const turn = vertical ? `V ${(y + endY) / 2} H ${endX} V ${endY}` : `H ${(x + endX) / 2} V ${endY} H ${endX}`;
         return <path key={pin.id} d={`M ${x} ${y} ${turn}`} />;

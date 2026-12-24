@@ -1,10 +1,11 @@
 import { terminalKey, type Circuit, type Point, type WireGuide } from '../../circuit/document';
+import type { PartSize } from '../../parts/definition';
 import { getPart } from '../../parts/registry';
-import { PART_SIZE, pinPlacement, type PinPlacement } from './geometry';
+import { getPartSize, pinPlacement, type PinPlacement } from './geometry';
 import type { WireDrawing } from './bridges';
 
 /** 工作线程只接收绘图几何，不复制符号组件、参数或仿真结果。 */
-export interface RoutingShape extends Point {
+export interface RoutingShape extends Point, PartSize {
   /** 元件实例编号。 */
   id: string;
   /** 每个方向锚点用领域端子的稳定键索引。 */
@@ -31,12 +32,15 @@ export interface RoutingReply {
 
 /** 将坐标、旋转和注册端子换算为路由器与画布共用的端点。 */
 export function makeShapes(partTypes: ReadonlyMap<string, string>, positions: Record<string, Point>, rotations?: Record<string, number>): RoutingShape[] {
-  return Array.from(partTypes, ([id, type]) => ({
-    id, ...positions[id]!,
-    pins: getPart(type).pins.map((pin) => ({
-      key: terminalKey({ partId: id, pinId: pin.id }), ...pinPlacement(pin, rotations?.[id] ?? 0),
-    })),
-  }));
+  return Array.from(partTypes, ([id, type]) => {
+    const definition = getPart(type), size = getPartSize(definition, rotations?.[id]);
+    return {
+      id, ...positions[id]!, ...size,
+      pins: definition.pins.map((pin) => ({
+        key: terminalKey({ partId: id, pinId: pin.id }), ...pinPlacement(pin, rotations?.[id] ?? 0, size),
+      })),
+    };
+  });
 }
 
 /** 在拓扑变化时编码一次；拖动坐标变化可复用同一组端点。 */
@@ -55,7 +59,7 @@ export function drawingBounds(shapes: RoutingShape[], drawings: ReadonlyMap<stri
   }
   for (const shape of shapes) {
     include(shape.x, shape.y);
-    include(shape.x + PART_SIZE.width, shape.y + PART_SIZE.height);
+    include(shape.x + shape.width, shape.y + shape.height);
   }
   for (const { bounds } of drawings.values()) {
     include(bounds.x, bounds.y);

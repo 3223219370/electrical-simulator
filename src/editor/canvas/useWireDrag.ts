@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useReactFlow } from '@xyflow/react';
 import type { CircuitDocument, Point, WireGuide } from '../../circuit/document';
+import type { PartSize } from '../../parts/definition';
+import { getPart } from '../../parts/registry';
 import { useEditor } from '../store';
+import { getPartSize } from './geometry';
 import { guideObstructed, nearestRun, offsetGuide, prepareGuide } from './wireGuides';
 
 /** 拖动只预览一个文档中的一根线；若同时换了项目，旧预览不能写回。 */
@@ -33,7 +36,7 @@ interface ActiveDrag {
   /** 冻结的其他约束和线段中部。 */
   edit: ReturnType<typeof prepareGuide>;
   /** 一次手势只读取一次障碍物集合。 */
-  obstacles: Point[];
+  obstacles: (Point & PartSize)[];
   /** 已画出的偏移量，吸附在同一格时不重排。 */
   delta: number;
   /** 同一格位置松手时复用已提交给路由器的候选对象。 */
@@ -75,7 +78,10 @@ export function useWireDrag(id: string, runs: WireGuide[], preview: (draft: Wire
     window.addEventListener('keydown', escape);
     const stop = useEditor.subscribe((next) => { if (next.project !== project || next.selectedWireId !== id) cancel(); });
     active.current = { pointer: event.pointerId, target, base: project, origin,
-      obstacles: Object.values(project.positions), edit: prepareGuide(runs, index, saved), delta: 0, draft: null,
+      obstacles: project.circuit.parts.map((part) => ({
+        ...project.positions[part.id]!, ...getPartSize(getPart(part.type), project.rotations?.[part.id]),
+      })),
+      edit: prepareGuide(runs, index, saved), delta: 0, draft: null,
       unsubscribe: () => { stop(); window.removeEventListener('blur', cancel); window.removeEventListener('keydown', escape); } };
   }
 

@@ -1,0 +1,39 @@
+.mm-node { position: relative; width: 100%; height: 100%; }
+.mm-skin {
+  position: absolute; top: 50%; left: 50%; box-sizing: border-box; border: 5px solid #ba443d; border-radius: 17px;
+  color: #e8e9df; background: #292e30; box-shadow: inset 0 0 0 2px #393e40, 0 2px 5px #17222326;
+  font: 11px/1.2 system-ui, sans-serif; user-select: none;
+}
+.mm-node.selected .mm-skin { outline: 2px solid #17767b; outline-offset: 3px; }
+.mm-title,.mm-lcd,.mm-tools { position: absolute; left: 8%; right: 8%; display: flex; align-items: center; }
+.mm-title { top: 7%; justify-content: space-between; color: #c8c9c3; font: 9px/1 ui-monospace, monospace; letter-spacing: .08em; }
+.mm-title strong { color: #f4f2e6; font-size: 13px; }
+.mm-lcd { top: 14%; height: 18%; gap: 3px; padding: 2px 7px; border: 3px solid #161a1c; border-radius: 5px; background: #afbba4; color: #202e26; }
+.mm-lcd.lit { background: #dcf0bd; }
+.mm-lcd small { align-self: flex-start; margin-top: 3px; font: bold 9px/1 monospace; }
+.mm-lcd output { margin-left: auto; font: 600 29px/1 ui-monospace, Menlo, monospace; letter-spacing: -.06em; }
+.mm-lcd > span { font: bold 11px/1 monospace; align-self: flex-end; margin-bottom: 4px; }
+.mm-tools { top: 33%; gap: 4px; height: 8%; }
+.mm-tools button,.mm-range,.mm-pin-tag.bottom { border: 0; cursor: pointer; }
+.mm-tools button { background: #803e39; color: #f3eee6; border-radius: 4px; display: grid; place-items: center; padding: 2px 6px; }
+.mm-tools svg { width: 12px; height: 12px; }
+.mm-tools i { margin-left: auto; width: 6px; height: 6px; border-radius: 100%; background: #686454; }
+.mm-tools i.active { background: #ffd056; box-shadow: 0 0 5px #ffbe41; }
+.mm-tools span { font-size: 9px; }
+.mm-dial { position: absolute; top: 40%; left: 11%; width: 78%; height: 44%; cursor: pointer; touch-action: none; }
+.mm-dial text { font: 700 10px/1 system-ui, sans-serif; }
+.mm-dial .mm-graduation { font: 6px/1 ui-monospace, monospace; }
+.mm-range { position: absolute; top: 84%; left: 19%; width: 62%; height: 8%; padding: 0 4px; border-radius: 4px;
+  color: #ffda94; background: #353b3b; text-align: center; font: bold 11px/1.2 system-ui, sans-serif; }
+.mm-sensor,.mm-pin-tag { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.mm-sensor,.mm-pin-tag.top { top: 0; color: #eabf78; font: bold 9px/1.5 monospace; }
+.mm-pin-tag.top { color: #e9ddd0; }
+.mm-pin-tag.bottom { bottom: 0; background: transparent; color: #f5e2cf; font: bold 11px/1 monospace; padding: 4px 7px; }
+.mm-pin-tag.bottom:disabled { opacity: 1; cursor: default; }
+.mm-pin-tag.bottom:not(:disabled):hover { background: #4b4540; border-radius: 3px; }
+.circuit-canvas .mm-jack { border: 3px solid #c75a4a; background: #202120; border-radius: 50%; z-index: 3; }
+.circuit-canvas .mm-jack.common { border-color: #767b76; }
+.circuit-canvas .mm-jack.socket { border-width: 4px; border-color: #83574b; }
+.circuit-canvas .mm-jack.plugged { background: #e7c5af; box-shadow: inset 0 0 0 2px #303537; }
+.circuit-canvas .mm-jack:hover { outline: 2px solid #efbe73; }
+.mm-audio-note { position: absolute; bottom: 9%; left: 5%; right: 5%; background: #442f24; color: #ffe8bc; text-align: center; }

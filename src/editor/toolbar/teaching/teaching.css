@@ -1,0 +1,32 @@
+.cl-teaching { display: contents; }
+.cl-teaching .cl-dialog { width: min(680px, calc(100vw - 28px)); }
+.cl-teaching-note {
+  margin-top: 18px; padding: 10px 12px; border-left: 3px solid var(--cl-accent);
+  background: var(--soft, #f3f6f6); color: var(--cl-muted); font-size: .875rem; line-height: 1.6;
+}
+.cl-teaching-groups { display: grid; gap: 10px; margin-top: 16px; }
+.cl-formula-section { border: 1px solid var(--cl-line); border-radius: 7px; }
+.cl-formula-section > summary {
+  display: flex; align-items: center; gap: 10px; padding: 12px;
+  cursor: pointer; list-style: none; font-weight: 650;
+}
+.cl-formula-section > summary::-webkit-details-marker { display: none; }
+.cl-formula-section > summary:hover { color: var(--cl-accent); }
+.cl-formula-section > summary small {
+  margin-left: auto; color: var(--cl-muted); font-size: .8125rem; font-weight: 400; white-space: nowrap;
+}
+.cl-formula-section > summary svg { flex: none; width: 16px; height: 16px; stroke-width: 1.75; }
+.cl-formula-section[open] > summary svg { transform: rotate(180deg); }
+.cl-formula-list { padding: 0 12px 12px; }
+.cl-formula-card { padding-top: 12px; border-top: 1px solid var(--cl-line); overflow-wrap: anywhere; }
+.cl-formula-card + .cl-formula-card { margin-top: 16px; }
+.cl-formula-card h3 { font-size: 1rem; font-weight: 650; }
+.cl-formula-card p { margin-top: 8px; line-height: 1.65; }
+.cl-formula-expressions {
+  display: grid; gap: 4px; margin-top: 8px; padding: 10px 12px; border-radius: 5px;
+  background: var(--soft, #f3f6f6); color: var(--cl-accent);
+  font: 600 1.0625rem/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.cl-formula-expressions p { margin: 0; line-height: inherit; }
+.cl-formula-symbols, .cl-formula-condition { color: var(--cl-muted); font-size: .875rem; }
+.cl-formula-condition strong { font-weight: 550; }

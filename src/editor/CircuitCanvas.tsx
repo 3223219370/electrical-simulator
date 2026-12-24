@@ -4,11 +4,11 @@ import {
 } from '@xyflow/react';
 import { getWireColor } from '../circuit/document';
 import type { Circuit } from '../circuit/document';
-import { parts } from '../parts/registry';
+import { getPart, parts } from '../parts/registry';
 import { PartNode, type PartNodeModel } from './PartNode';
 import { partDragType } from './Palette';
 import { useEditor } from './store';
-import { PART_SIZE } from './canvas/geometry';
+import { getPartSize } from './canvas/geometry';
 import { CircuitWire, type CircuitEdge } from './canvas/CircuitWire';
 import { ElectronFlow } from './canvas/ElectronFlow';
 import { CanvasViewport, ZOOM_RANGE } from './canvas/CanvasViewport';
@@ -44,7 +44,7 @@ export function CircuitCanvas() {
   const { draft, previewWire, paths, bounds, pending, notice, ready } = useCanvasRouting(project, selectedWireId);
   const shared = useMemo(() => sharedPins(circuit.wires), [circuit.wires]);
   const nodes = useMemo<PartNodeModel[]>(() => circuit.parts.map((part) => ({
-    id: part.id, type: 'part', position: positions[part.id]!, ...PART_SIZE, selected: selectedId === part.id,
+    id: part.id, type: 'part', position: positions[part.id]!, ...getPartSize(getPart(part.type), rotations?.[part.id]), selected: selectedId === part.id,
     data: { part, rotation: rotations?.[part.id] ?? 0, sharedPins: shared.get(part.id) },
   })), [circuit.parts, positions, rotations, shared, selectedId]);
   const wires = useMemo<CircuitEdge[]>(() => circuit.wires.map(({ id, from, to }) => ({
@@ -67,9 +67,10 @@ export function CircuitCanvas() {
     event.preventDefault();
     const type = event.dataTransfer.getData(partDragType);
     if (!parts.some((part) => part.type === type)) return;
+    const size = getPartSize(getPart(type));
     const center = screenToFlowPosition({ x: event.clientX, y: event.clientY }, { snapToGrid: false });
-    add(type, { x: Math.round((center.x - PART_SIZE.width / 2) / grid[0]) * grid[0],
-      y: Math.round((center.y - PART_SIZE.height / 2) / grid[1]) * grid[1] });
+    add(type, { x: Math.round((center.x - size.width / 2) / grid[0]) * grid[0],
+      y: Math.round((center.y - size.height / 2) / grid[1]) * grid[1] });
   }
 
   return <section className="canvas circuit-canvas" onDrop={dropPart} onDragOver={(event) => {

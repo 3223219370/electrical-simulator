@@ -9,6 +9,7 @@ export interface PartReading extends PortReading {
 
 /** 一份由仿真驱动的显示状态；画布、仪表和状态栏订阅同一帧。 */
 export interface SimulationView {
+  /** 仅在感应测量启用时发布导线的交流对地电位。 */ fields?: Record<string, number>;
   /** 运行状态。 */
   status: 'idle' | 'computing' | 'ready' | 'paused' | 'error';
   /** 诊断或状态补充说明。 */

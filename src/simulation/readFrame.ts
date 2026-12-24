@@ -12,7 +12,7 @@ export function readFrame(program: Program, timeline: Timeline, index: number, s
     const voltage = trace.voltage[index]!;
     const current = trace.current[index]!;
     const thermalLoad = trace.thermalLoad?.[index];
-    const reading = { voltage, current, power: voltage * current, thermalLoad,
+    const reading = { voltage, current, power: voltage * current, thermalLoad, meterWindow: trace.meterWindow,
       brightness: thermalLoad === undefined ? undefined : Math.min(1, thermalLoad),
       voltageRms: trace.voltageRms, currentRms: trace.currentRms, meanPower: trace.meanPower };
     if (!parts[branch.id]) parts[branch.id] = { ...reading, ports: branch.multiple ? Object.create(null) : undefined };
@@ -29,5 +29,5 @@ export function readFrame(program: Program, timeline: Timeline, index: number, s
     if (bridge.ground) parts[bridge.id] = { voltage: 0, current, power: 0 };
     else wires[bridge.id] = current;
   }
-  return { parts, wires, time: start + timeline.times[index]! };
+  return { parts, wires, fields: timeline.fields, time: start + timeline.times[index]! };
 }

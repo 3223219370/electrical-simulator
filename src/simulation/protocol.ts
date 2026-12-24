@@ -1,7 +1,9 @@
 import type { ThermalGlow } from '../parts/definition';
+import type { MeterAnalysis, MeterWindow } from '../parts/multimeter/waveform';
 
 /** 线程只接收数值和网表；不传入 React 组件或 Zustand 状态。 */
 export interface Signal {
+  /** 可选的仪表波形统计。 */ meterAnalysis?: MeterAnalysis;
   /** 用于精确报告坏向量所在的器件。 */
   id: string;
   /** 同一元件的测量端口，用于多绕组和多通道续算。 */
@@ -22,6 +24,7 @@ export interface Signal {
 
 /** 一次操作点或一段有限瞬态分析。 */
 export interface SolveJob {
+  /** 感应档按导线读取相对仿真零点的电位。 */ fieldNodes?: Record<string, string>;
   /** 可直接交给 ngspice 的网表。 */
   netlist: string;
   /** 按稳定顺序返回的二端元件测量定义。 */
@@ -32,6 +35,7 @@ export interface SolveJob {
 
 /** 实际求解样本的紧凑表示，显示时无需拷贝整段对象。 */
 export interface Trace {
+  /** 当前档位所需的原始波形统计。 */ meterWindow?: MeterWindow;
   /** 正端相对负端的电压。 */
   voltage: Float64Array;
   /** 流入正端的电流。 */
@@ -48,6 +52,7 @@ export interface Trace {
 
 /** 仅保留有限个真实样本（包含首末点），时间相对于本块起点。 */
 export interface Timeline {
+  /** 各导线相对参考点的交流电压有效值，V。 */ fields?: Record<string, number>;
   /** ngspice 返回的样本时刻，不假设等间隔。 */
   times: Float64Array;
   /** 顺序与任务 signals 一致。 */

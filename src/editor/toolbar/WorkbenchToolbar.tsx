@@ -3,9 +3,10 @@ import { CanvasActions } from './CanvasActions';
 import { ExamplePicker } from './ExamplePicker';
 import { GeneralSettings } from './GeneralSettings';
 import { SimulationControls } from './SimulationControls';
+import { TeachingGuide } from './TeachingGuide';
 import './toolbar.css';
 
-/** 工作台顶栏仅编排产品标识、仿真、项目与画布操作，具体状态由各自所有者订阅。 */
+/** 工作台顶栏编排产品标识、仿真、项目、画布和教学入口，具体状态由各自所有者管理。 */
 export function WorkbenchToolbar() {
   return <header className="cl-toolbar">
     <div className="cl-brand">
@@ -19,6 +20,6 @@ export function WorkbenchToolbar() {
       <div className="cl-wordmark"><strong>CircuitLab</strong><span>电路仿真工作台</span></div>
     </div>
     <SimulationControls />
-    <div className="cl-project-controls"><ExamplePicker /><ProjectActions /><CanvasActions /><GeneralSettings /></div>
+    <div className="cl-project-controls"><ExamplePicker /><ProjectActions /><CanvasActions /><TeachingGuide /><GeneralSettings /></div>
   </header>;
 }

@@ -4,6 +4,8 @@ import type { Signal, SolveJob } from './protocol';
 import { resolveNets, type NetElement } from './nets';
 import { compileRatings, type DamageMap } from './ratings';
 import type { PartReading } from './view';
+import { dialAt, dialKey, MeterFunction } from '../parts/multimeter/dial';
+import { multimeter } from '../parts/multimeter';
 
 /** 每个元件记录一次读数到接线端子的映射，后续按渲染帧求线流。 */
 export interface Branch {
@@ -23,6 +25,7 @@ export interface Branch {
 function windowSeconds(branches: NetElement[]): number {
   const scales = { frequency: 0, resistance: 0, capacitance: 0, inductance: 0 };
   for (const { part, definition } of branches) {
+    scales.frequency = Math.max(scales.frequency, definition.testFrequency?.(part.parameters) ?? 0);
     for (const { id, timeScale } of definition.parameters) {
       if (timeScale) scales[timeScale] = Math.max(scales[timeScale], part.parameters[id]!);
     }
@@ -48,7 +51,9 @@ function modelContext({ part, definition }: NetElement, index: number, node: (pi
 
 /** 编译电气版本一次，分块运行时只重建与初值或相位有关的网表行。 */
 export function prepare(circuit: Circuit, mode: SimulationMode, damage: DamageMap) {
-  const net = resolveNets(circuit, mode, damage);
+  const sensing = mode === 'transient' && circuit.parts.some((part) => part.type === multimeter.type
+    && [MeterFunction.Live, MeterFunction.Ncv].includes(dialAt(part.parameters[dialKey]).fn));
+  const net = resolveNets(circuit, mode, damage, sensing);
   const branches: Branch[] = [];
   const signals: Signal[] = [];
   const elements = net.elements.map((element, i) => {
@@ -67,16 +72,20 @@ export function prepare(circuit: Circuit, mode: SimulationMode, damage: DamageMa
     branches.push({ id: part.id, portId: port.id, multiple: !!definition.ports,
       positive: net.contact({ partId: part.id, pinId: port.positive }), negative: net.contact({ partId: part.id, pinId: port.negative }) });
     signals.push({ id: part.id, portId: port.id, positive: context.node(port.positive), negative: context.node(port.negative),
-      currentVector: meter.currentVector, resistance: meter.resistance, thermalGlow });
+      currentVector: meter.currentVector, resistance: meter.resistance, thermalGlow, meterAnalysis: meter.meterAnalysis });
   }
   const duration = mode === 'transient' ? windowSeconds(net.elements) : 0;
-  const ratings = net.elements.flatMap(({ part, definition }) => compileRatings(part, definition.parameters, mode));
+  const ratings = net.elements.flatMap(({ part, definition }) => compileRatings(part, definition.parameters, mode, definition.ports));
   const vectors = new Set<string>();
   for (const { positive, negative, currentVector } of signals) {
     if (positive !== '0') vectors.add(`v(${positive})`);
     if (negative !== '0') vectors.add(`v(${negative})`);
     if (currentVector) vectors.add(currentVector);
   }
+  const fieldNodes = sensing ? Object.fromEntries(circuit.wires.flatMap(({ id, from }) => {
+    const node = net.node(from.partId, from.pinId);
+    return node === '0' || vectors.has(`v(${node})`) ? [[id, node]] : [];
+  })) : undefined;
   /** 状态来自上一个真实采样点；冷启动默认无预充电、无线圈初始电流。 */
   function job(startTime: number, readings: Record<string, PartReading>): SolveJob {
     const step = duration / 512;
@@ -92,7 +101,7 @@ export function prepare(circuit: Circuit, mode: SimulationMode, damage: DamageMa
     // 分开写 .save，避免长网表超过 SPICE 单行长度。
     for (const vector of vectors) lines.push(`.save ${vector}`);
     lines.push(duration ? `.tran ${step} ${duration} 0 ${step} UIC` : '.op', '.end');
-    return { netlist: lines.join('\n'), duration,
+    return { netlist: lines.join('\n'), duration, fieldNodes,
       signals: signals.map((s) => ({ ...s, initialThermalLoad: readings[s.id]?.ports?.[s.portId]?.thermalLoad ?? readings[s.id]?.thermalLoad })) };
   }
   return { net, branches, duration, job, ratings, noVectors: vectors.size === 0 };

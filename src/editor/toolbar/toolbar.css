@@ -10,7 +10,7 @@
   font-size: 1rem; line-height: 1.45;
 }
 .cl-toolbar *, .cl-toolbar *::before, .cl-toolbar *::after { box-sizing: border-box; }
-.cl-brand, .cl-sim-controls, .cl-project-controls, .cl-history {
+.cl-brand, .cl-sim-controls, .cl-project-controls, .cl-canvas-actions, .cl-history {
   display: flex; align-items: center; flex-shrink: 0;
 }
 .cl-brand { gap: 9px; }
@@ -20,6 +20,7 @@
 .cl-wordmark span { color: var(--cl-muted); font-size: .8125rem; letter-spacing: .08em; }
 .cl-sim-controls { gap: 10px; }
 .cl-project-controls { margin-left: auto; gap: 3px; }
+.cl-canvas-actions { }
 .cl-history { gap: 1px; }
 .cl-divider { width: 1px; height: 18px; background: var(--cl-line); margin: 0 6px; }
 .cl-toolbar button { font: inherit; letter-spacing: 0; cursor: pointer; }
@@ -145,8 +146,8 @@
 .cl-toast {
   position: fixed; right: 20px; bottom: 20px; z-index: 100;
   display: flex; align-items: center; gap: 9px; max-width: min(420px, calc(100vw - 40px));
-  padding: 8px 9px 8px 14px; border: 1px solid var(--cl-line); border-radius: 8px;
-  background: #fff; color: var(--cl-ink); box-shadow: 0 3px 18px #182b441a; overflow-wrap: anywhere;
+  padding: 8px 9px 8px 14px; border: 1px solid var(--cl-line, var(--line)); border-radius: 8px;
+  background: #fff; color: var(--cl-ink, var(--ink)); box-shadow: 0 3px 18px #182b441a; overflow-wrap: anywhere;
 }
 .cl-toast > svg { color: #16805e; }
 .cl-toast[data-kind='error'] > svg { color: #aa2d39; }

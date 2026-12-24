@@ -10,6 +10,7 @@ import { inductor } from './inductor';
 import { lamp } from './lamp';
 import { resistor } from './resistor';
 import { manualSwitch } from './switch';
+import { spdtSwitch } from './switch/spdt';
 import { battery, batteryPack, realSource } from './battery';
 import { rheostat } from './rheostat';
 import { resistanceBox } from './resistance-box';
@@ -25,13 +26,14 @@ import { bell } from './bell';
 import { voltmeter } from './voltmeter';
 import { galvanometer } from './galvanometer';
 import { multimeter } from './multimeter';
+import { transistor } from './transistor';
 import { oscilloscope } from './oscilloscope';
 
 /** 新增元件的唯一登记入口；列表顺序也是元件库的显示顺序。 */
 export const parts: readonly PartDefinition[] = [
   battery, batteryPack, dcSource, realSource, acSource,
   resistor, lamp, rheostat, resistanceBox, capacitor, inductor,
-  manualSwitch, fuse, relay, diode, led, thermistor, photoresistor,
+  manualSwitch, spdtSwitch, fuse, relay, diode, led, transistor, thermistor, photoresistor,
   transformer, electromagnet, motor, bell,
   ammeter, voltmeter, galvanometer, multimeter, oscilloscope, ground,
 ];

@@ -1,5 +1,6 @@
 import type { ResultType } from 'eecircuit-engine';
 import type { Signal, SolveJob, Timeline, Trace } from './protocol';
+import { analyzeMeter, windowMoments } from '../parts/multimeter/waveform';
 
 const maxSamples = 640;
 
@@ -63,6 +64,10 @@ function readTrace(signal: Signal, vectors: Map<string, number[]>, times: number
     oldI = i;
   }
   if (count > 1) {
+    if (signal.meterAnalysis) {
+      const voltage = (n: number) => (a?.[n] ?? 0) - (b?.[n] ?? 0);
+      trace.meterWindow = analyzeMeter(signal.meterAnalysis, times, voltage, (n) => amps?.[n] ?? voltage(n) / signal.resistance!);
+    }
     const span = times[count - 1]! - times[0]!;
     trace.voltageRms = Math.sqrt(v2 / span);
     trace.currentRms = Math.sqrt(i2 / span);
@@ -79,5 +84,16 @@ export function buildTimeline(result: ResultType, job: SolveJob): Timeline {
   const times = timeAxis(vectors, result.numPoints, job.duration);
   const size = Math.min(maxSamples, times.length);
   const selected = Array.from({ length: size }, (_, i) => size === 1 ? 0 : Math.round(i * (times.length - 1) / (size - 1)));
-  return { times: Float64Array.from(selected, (i) => times[i]!), traces: job.signals.map((s) => readTrace(s, vectors, times, selected)) };
+  let fields: Record<string, number> | undefined;
+  if (job.fieldNodes && times.length > 1) {
+    const cache = new Map([['0', 0]]);
+    fields = Object.fromEntries(Object.entries(job.fieldNodes).map(([wire, node]) => {
+      if (!cache.has(node)) {
+        const values = samples(vectors, `v(${node})`, times.length);
+        cache.set(node, windowMoments(times, (n) => values[n]!).ac);
+      }
+      return [wire, cache.get(node)!];
+    }));
+  }
+  return { times: Float64Array.from(selected, (i) => times[i]!), fields, traces: job.signals.map((s) => readTrace(s, vectors, times, selected)) };
 }

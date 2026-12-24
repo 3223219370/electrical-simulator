@@ -5,7 +5,8 @@ import { electromagnet } from '../../parts/electromagnet';
 import { fuse } from '../../parts/fuse';
 import { led } from '../../parts/led';
 import { motor } from '../../parts/motor';
-import { multimeter, MultimeterMode } from '../../parts/multimeter';
+import { multimeter } from '../../parts/multimeter';
+import { dialKey, Jack, MeterFunction, rangeFor } from '../../parts/multimeter/dial';
 import { oscilloscope } from '../../parts/oscilloscope';
 import { photoresistor } from '../../parts/photoresistor';
 import { relay } from '../../parts/relay';
@@ -14,6 +15,7 @@ import { resistor } from '../../parts/resistor';
 import { rheostat } from '../../parts/rheostat';
 import { manualSwitch } from '../../parts/switch';
 import { transformer } from '../../parts/transformer';
+import { transistor } from '../../parts/transistor';
 import { voltmeter } from '../../parts/voltmeter';
 import type { ProjectExample } from './types';
 
@@ -60,8 +62,8 @@ const lightRelay: ProjectExample = {
 const ohmmeter: ProjectExample = {
   id: 'ohmmeter', name: '多用电表测电阻', mode: 'dc',
   description: '断电电阻箱只接多用电表，Ω 档由内部电池提供测试电流；改变电阻箱档位比较读数，断开表笔显示 OL。',
-  parts: [['MM1', multimeter.type, 72, 240, { mode: MultimeterMode.Resistance }], ['RB1', resistanceBox.type, 336, 72]],
-  wires: [['MM1', 'a', 'RB1', 'a'], ['MM1', 'b', 'RB1', 'b']],
+  parts: [['MM1', multimeter.type, 72, 72, { [dialKey]: rangeFor(MeterFunction.Ohm, 2000).id }], ['RB1', resistanceBox.type, 384, 144]],
+  wires: [['MM1', Jack.Sense, 'RB1', 'a'], ['MM1', Jack.Com, 'RB1', 'b']],
 };
 
 const actuators: ProjectExample = {
@@ -78,5 +80,12 @@ const actuators: ProjectExample = {
   ],
 };
 
+const gainTest: ProjectExample = {
+  id: 'meter-bjt-gain', name: '万用表测三极管 hFE', mode: 'dc',
+  description: '测试座给 NPN 管提供偏置，由实际基极和集电极电流测得增益。改成 PNP 时也需切换表的管型。',
+  parts: [['MM1', multimeter.type, 72, 144, { [dialKey]: rangeFor(MeterFunction.Gain, undefined, 'NPN').id }], ['Q1', transistor.type, 420, 48]],
+  wires: [['MM1', Jack.Emitter, 'Q1', 'e'], ['MM1', Jack.Base, 'Q1', 'b'], ['MM1', Jack.Collector, 'Q1', 'c']],
+};
+
 /** 中学实验按接线任务组织，模型限制保留在各器材说明中。 */
-export const schoolExamples = [divider, transformerScope, lightRelay, ohmmeter, actuators] as const;
+export const schoolExamples = [divider, transformerScope, lightRelay, ohmmeter, gainTest, actuators] as const;

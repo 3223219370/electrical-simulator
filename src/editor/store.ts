@@ -5,12 +5,16 @@ import { appendPart, appendWire, remainingWireSettings, removePart } from '../ci
 import { createExample } from '../projects/example';
 import { createPart, getPart } from '../parts/registry';
 import type { DamageMap } from '../simulation/ratings';
+import { appendClipboardPart, readPartClipboard } from './clipboard';
+import type { PartClipboard } from './clipboard';
 import type { EditorState } from './editorState';
 import { ProjectHistory } from './history';
+import { replugMeter } from '../parts/multimeter/probes';
 import { arrangeCircuit } from './layout';
 
 const quarterTurns = { 0: 90, 90: 180, 180: 270, 270: 0 } as const;
 const noDamage: DamageMap = new Map();
+const noMutedBells: ReadonlySet<string> = new Set();
 
 /** 删除实例时一并丢弃运行状态，以免后来重用编号的新元件继承损坏。 */
 function pruneDamage(damage: DamageMap, parts: CircuitDocument['circuit']['parts']): DamageMap {
@@ -34,6 +38,8 @@ interface EditOptions {
 export const useEditor = create<EditorState>((set, get) => {
   const history = new ProjectHistory();
   let beforeMove: CircuitDocument | null = null;
+  // 只保留一份快照，允许清空或切换实验后粘贴；不写入存档和撤销历史。
+  let clipboard: PartClipboard | null = null;
 
   /** 整次拖动只记录一次，无移动的点击不占用历史。 */
   function endMove() {
@@ -54,8 +60,14 @@ export const useEditor = create<EditorState>((set, get) => {
     let damage = state.damage;
     if (options.newExperiment) damage = noDamage;
     else if (project.circuit.parts !== state.project.circuit.parts) damage = pruneDamage(damage, project.circuit.parts);
+    let mutedBells = state.mutedBells;
+    if (options.newExperiment) mutedBells = noMutedBells;
+    else if (project.circuit.parts !== state.project.circuit.parts && mutedBells.size) {
+      const remaining = new Set(project.circuit.parts.filter((part) => mutedBells.has(part.id)).map((part) => part.id));
+      if (remaining.size !== mutedBells.size) mutedBells = remaining;
+    }
     set({
-      project, selectedId, selectedWireId, damage, ...history.availability,
+      project, selectedId, selectedWireId, damage, mutedBells, ...history.availability,
       analysisEpoch: state.analysisEpoch + Number(Boolean(restart)), viewportKey: state.viewportKey + Number(Boolean(options.fit)),
     });
   }
@@ -80,14 +92,28 @@ export const useEditor = create<EditorState>((set, get) => {
     set({ selectedId: project.circuit.parts[0]?.id ?? null, selectedWireId: null });
   }
 
+  /** 普通粘贴与快速复制共用一次文档提交，随后选中新实例。 */
+  function paste(snapshot: PartClipboard | null) {
+    if (!snapshot) return;
+    const project = appendClipboardPart(get().project, snapshot);
+    commit(project);
+    get().select(project.circuit.parts.at(-1)!.id);
+  }
+
   const initial = createExample();
   return {
     project: initial, selectedId: initial.circuit.parts[0]?.id ?? null, selectedWireId: null,
-    analysisEpoch: 0, viewportKey: 0, running: true, damage: noDamage, ...history.availability,
+    analysisEpoch: 0, viewportKey: 0, running: true, damage: noDamage, mutedBells: noMutedBells, ...history.availability,
     replace, endMove,
     select: (selectedId) => set({ selectedId, selectedWireId: null }),
     selectWire: (selectedWireId) => set({ selectedWireId, selectedId: null }),
     setRunning: (running) => set({ running }),
+    /** 静音沿用运行状态的写入口，不进入文档历史。 */
+    toggleBellMuted: (id) => {
+      const mutedBells = new Set(get().mutedBells);
+      if (mutedBells.has(id)) mutedBells.delete(id); else mutedBells.add(id);
+      set({ mutedBells });
+    },
     burnParts: (damage) => set((state) => ({ damage: new Map([...state.damage, ...damage]) })),
     repairPart: (id) => {
       const current = get().damage;
@@ -117,6 +143,7 @@ export const useEditor = create<EditorState>((set, get) => {
       get().select(project.circuit.parts.at(-1)!.id);
     },
     connect: (from, to) => commit(appendWire(get().project, from, to)),
+    replugMeter: (id, target) => commit(replugMeter(get().project, id, target)),
     setWireLayout: (wireGuides) => {
       const project = get().project;
       if (project.wireGuides !== wireGuides) commit({ ...project, wireGuides });
@@ -175,6 +202,22 @@ export const useEditor = create<EditorState>((set, get) => {
       if (selectedWireId === null) return;
       const wires = project.circuit.wires.filter((w) => w.id !== selectedWireId);
       commit({ ...project, circuit: { ...project.circuit, wires }, ...remainingWireSettings(project, wires) });
+    },
+    copySelection: () => {
+      const { project, selectedId } = get();
+      const snapshot = readPartClipboard(project, selectedId);
+      if (snapshot) clipboard = snapshot;
+    },
+    cutSelection: () => {
+      const state = get();
+      if (state.selectedId === null) return;
+      state.copySelection();
+      state.removeSelection();
+    },
+    pasteSelection: () => paste(clipboard),
+    duplicateSelection: () => {
+      const { project, selectedId } = get();
+      paste(readPartClipboard(project, selectedId));
     },
     arrange: () => {
       const project = get().project;

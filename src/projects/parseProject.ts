@@ -5,6 +5,7 @@ import { lamp } from '../parts/lamp';
 import { getPart } from '../parts/registry';
 import { resistance } from '../parts/resistive';
 import { resistor } from '../parts/resistor';
+import { migrateLegacyMeters } from '../parts/multimeter/legacy';
 
 const { circuit, positions } = documentSchema.shape;
 const wire = circuit.shape.wires.element;
@@ -70,6 +71,7 @@ export function parseProject(input: unknown): CircuitDocument {
     throw new Error(`${path} 的格式、数值或版本不受支持`);
   }
   const project = parsed.data;
+  migrateLegacyMeters(project);
   const pins = new Map<string, Set<string>>();
   for (const part of project.circuit.parts) {
     if (pins.has(part.id)) throw new Error(`元件编号重复：${part.id}`);

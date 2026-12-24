@@ -1,16 +1,16 @@
 import type { Point, WireGuide } from '../../circuit/document';
-import { PART_SIZE } from './geometry';
+import type { PartSize } from '../../parts/definition';
 
 /** 与 libavoid 的元件避让边距相同，手动线段也不能穿过这片区域。 */
 export const wireClearance = 12;
 
 /** 判断整段走廊与元件外框的交叠，而非仅检查鼠标或一个端点。 */
-export function guideObstructed({ from, to }: WireGuide, obstacles: readonly Point[]): boolean {
+export function guideObstructed({ from, to }: WireGuide, obstacles: readonly (Point & PartSize)[]): boolean {
   const left = Math.min(from.x, to.x), right = Math.max(from.x, to.x);
   const top = Math.min(from.y, to.y), bottom = Math.max(from.y, to.y);
-  return obstacles.some(({ x, y }) =>
-    right > x - wireClearance && left < x + PART_SIZE.width + wireClearance &&
-    bottom > y - wireClearance && top < y + PART_SIZE.height + wireClearance);
+  return obstacles.some(({ x, y, width, height }) =>
+    right > x - wireClearance && left < x + width + wireClearance &&
+    bottom > y - wireClearance && top < y + height + wireClearance);
 }
 
 /** 沿同一方向的共线碎段合并成一个可抓取的线段；转角、掉头、接线顺序不变。 */

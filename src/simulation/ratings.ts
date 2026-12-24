@@ -1,6 +1,6 @@
 import type { PartInstance, SimulationMode } from '../circuit/document';
 import type { NumberParameter } from '../parts/definition';
-import type { PortReading } from '../parts/ports';
+import type { PartPort, PortReading } from '../parts/ports';
 import type { PartReading } from './view';
 
 const measurements = {
@@ -31,12 +31,19 @@ interface RatingCheck extends Omit<PartDamage, 'measured'> {
   /** 所属元件编号。 */
   partId: string;
   /** 已由求解结果计算的读数。 */
-  measurement: keyof PortReading;
+  measurement: 'voltage' | 'current' | 'power' | 'voltageRms' | 'currentRms' | 'meanPower';
+  /** 多孔仪器只比较对应分流支路。 */ portId?: string;
 }
 
 /** 给已参与求解的元件提取额定规则，并核对配置是否可用。 */
-export function compileRatings(part: PartInstance, parameters: readonly NumberParameter[], mode: SimulationMode): RatingCheck[] {
+export function compileRatings(part: PartInstance, parameters: readonly NumberParameter[], mode: SimulationMode, ports: readonly PartPort[] = []): RatingCheck[] {
   const checks: RatingCheck[] = [];
+  for (const port of ports) {
+    if (!port.currentLimit) continue;
+    const [measurement, measurementLabel] = measurements.current[mode];
+    checks.push({ partId: part.id, portId: port.id, measurement, measurementLabel,
+      limitLabel: port.label + ' 插孔限流', limit: port.currentLimit, unit: 'A' });
+  }
   for (const field of parameters) {
     if (!field.rating) continue;
     const limit = part.parameters[field.id];
@@ -52,9 +59,10 @@ export function compileRatings(part: PartInstance, parameters: readonly NumberPa
 /** 直流取工作点，时域取播放完成的窗口。任一上限被超过就记录一次烧毁。 */
 export function findOverloads(checks: readonly RatingCheck[], parts: Record<string, PartReading>): DamageMap {
   const damage = new Map<string, PartDamage>();
-  for (const { partId, measurement, measurementLabel, limitLabel, limit, unit } of checks) {
+  for (const { partId, portId, measurement, measurementLabel, limitLabel, limit, unit } of checks) {
     if (damage.has(partId)) continue;
-    const reading = parts[partId]?.[measurement];
+    const branch: PortReading | undefined = portId ? parts[partId]?.ports?.[portId] : parts[partId];
+    const reading = branch?.[measurement];
     if (reading === undefined || !Number.isFinite(reading)) continue;
     const measured = Math.abs(reading);
     // 留出浮点舍入的余量，等于额定值时不触发。

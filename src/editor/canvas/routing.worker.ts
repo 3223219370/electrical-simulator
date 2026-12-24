@@ -2,7 +2,6 @@ import { AvoidLib, type PinEnd } from 'libavoid-js';
 // 此包的 exports 仅开放 JS 入口；由 Vite 显式打包本地 WASM，避免预构建后相对路径失效。
 import wasmUrl from '../../../node_modules/libavoid-js/dist/libavoid.wasm?url';
 import type { Point } from '../../circuit/document';
-import { PART_SIZE } from './geometry';
 import { drawBridges } from './bridges';
 import type { RoutingReply, RoutingScene } from './routeScene';
 import { followsGuides, guideObstructed, wireClearance } from './wireGuides';
@@ -27,8 +26,8 @@ function route(scene: RoutingScene): RoutingReply {
     const flags = avoid.ConnDirFlag;
     const directions = { left: flags.ConnDirLeft, right: flags.ConnDirRight, top: flags.ConnDirUp, bottom: flags.ConnDirDown };
     const ends = new Map<string, PinEnd>();
-    for (const { x, y, pins } of scene.shapes) {
-      const shape = router.addShape({ x, y, ...PART_SIZE });
+    for (const { x, y, width, height, pins } of scene.shapes) {
+      const shape = router.addShape({ x, y, width, height });
       pins.forEach((pin, i) => {
         const classId = i + 1;
         shape.addPin({ classId, x: pin.x, y: pin.y, proportional: false, directions: directions[pin.side] }).setExclusive(false);

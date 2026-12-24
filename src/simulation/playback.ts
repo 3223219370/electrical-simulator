@@ -26,8 +26,10 @@ const frameMs = 1000 / 30;
 
 /** 已经确定全部支路两端均为参考地且没有独立电流未知量时，零解是精确解。 */
 function groundedSolution(program: Program): Timeline {
-  const { signals } = program.job(0, {});
-  return { times: Float64Array.of(0), traces: signals.map(({ thermalGlow }) => ({
+  const { signals, fieldNodes, duration } = program.job(0, {});
+  const fields = fieldNodes && Object.fromEntries(Object.keys(fieldNodes).map((id) => [id, 0]));
+  return { times: Float64Array.of(0), fields, traces: signals.map(({ thermalGlow, meterAnalysis }) => ({
+    meterWindow: duration && meterAnalysis ? { mean: 0, ac: 0 } : undefined,
     voltage: Float64Array.of(0), current: Float64Array.of(0), thermalLoad: thermalGlow ? Float64Array.of(0) : undefined,
   })) };
 }
@@ -103,7 +105,7 @@ export class Playback {
     this.stop();
     this.block = this.next = undefined;
     this.seed = { time: 0, parts: {} };
-    useSimulationView.setState({ status: 'error', message, time: 0, parts: {}, wires: {} });
+    useSimulationView.setState({ status: 'error', message, time: 0, parts: {}, wires: {}, fields: undefined });
   };
 
   /** 从明确的样本时间求下一块；可直接显示，也可作为唯一的预读块。 */

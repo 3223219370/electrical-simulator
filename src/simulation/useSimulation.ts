@@ -57,7 +57,7 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
     binding.current?.session?.stop();
     binding.current = null;
     engine.dispose();
-    useSimulationView.setState({ status: 'idle', message: '', time: 0, parts: {}, wires: {} });
+    useSimulationView.setState({ status: 'idle', message: '', time: 0, parts: {}, wires: {}, fields: undefined });
   }, [engine]);
 
   useLayoutEffect(() => {
@@ -73,7 +73,7 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
     const preserveView = previous?.epoch === epoch && previous.mode === mode && circuit.wires.length > 0;
     // 同一实验的带电操作保留最后一帧；新实验、普通电气编辑和空画布仍立即清空。
     if (!preserveView) {
-      useSimulationView.setState({ status: 'idle', message: '', time: seed.time, parts: {}, wires: {} });
+      useSimulationView.setState({ status: 'idle', message: '', time: seed.time, parts: {}, wires: {}, fields: undefined });
     }
     if (!circuit.wires.length) return;
     try {
@@ -81,7 +81,7 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
       entry.session.setRunning(running);
     } catch (error) {
       useSimulationView.setState({ status: 'error', message: error instanceof Error ? error.message : String(error),
-        time: 0, parts: {}, wires: {} });
+        time: 0, parts: {}, wires: {}, fields: undefined });
     }
   }, [circuit, mode, running, epoch, damage, reportBurnout, engine]);
 }

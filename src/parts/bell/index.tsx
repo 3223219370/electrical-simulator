@@ -3,7 +3,7 @@ import { buildCoil, coilParameters } from '../coil';
 import type { PartDefinition, SymbolProps } from '../definition';
 import { resistivePins } from '../resistive';
 
-/** 振铃动作作为线圈达到阈值的视觉反馈，页面不自动播放声音。 */
+/** 振铃动画与声音共用线圈动作状态；符号自身只负责绘图。 */
 function BellSymbol({ active = false, running = false }: SymbolProps) {
   return <svg viewBox="0 0 96 32"><path d="M0 16h31m34 0h31M34 24h28M48 3v3" />
     <g className={active ? 'bell-moving' : undefined} style={{ transformOrigin: '48px 6px', animationPlayState: running ? 'running' : 'paused' }}>
@@ -14,7 +14,7 @@ function BellSymbol({ active = false, running = false }: SymbolProps) {
 /** 电铃采用 RL 线圈加动作阈值，机械触点的高频自激过程不参与求解。 */
 export const bell = {
   type: 'bell', name: '电铃', category: PartCategory.Electromagnetic, prefix: 'BZ', pins: resistivePins,
-  description: '线圈以 RL 等效；达到动作电流时显示振铃。机械触点振荡与声波不在该教学模型内。',
+  description: '线圈以 RL 等效；达到动作电流时振铃并发出模拟铃声，可在操作区静音。机械触点振荡与声波不参与电气求解。',
   parameters: coilParameters, Symbol: BellSymbol, buildDc: buildCoil,
   /** 断电后继续消耗线圈储能。 */
   buildTransient(context) { return buildCoil(context, context.previous?.current ?? 0); },

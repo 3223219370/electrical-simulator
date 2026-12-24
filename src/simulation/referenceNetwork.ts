@@ -38,18 +38,18 @@ function validateOhmmeters(branches: NetBranch[], size: number, node: (id: strin
   }
   const supplies = new Set<number>();
   const meters = new Map<number, Set<string>>();
-  for (const { part, definition, port } of branches) {
+  for (const { part, definition, port, positiveConnected } of branches) {
     const group = groups.find(node(part.id, port.positive));
     if (definition.source) supplies.add(group);
-    if (!definition.resistanceMeasurement?.(part.parameters)) continue;
+    if (!positiveConnected || !definition.resistanceMeasurement?.(part.parameters, port.id)) continue;
     const ids = meters.get(group) ?? new Set<string>();
     ids.add(part.id);
     meters.set(group, ids);
   }
   for (const [group, ids] of meters) {
     const name = [...ids].join('、');
-    if (supplies.has(group)) throw new Error(`${name}：电阻档不能接入有电源的网络，请断开电源并放电后测量`);
-    if (ids.size > 1) throw new Error(`${name}：同一网络只能接入一台处于电阻档的多用电表`);
+    if (supplies.has(group)) throw new Error(`${name}：当前档位自带测试电源，请断开被测电源并放电后测量`);
+    if (ids.size > 1) throw new Error(`${name}：同一网络不能同时使用两台仪表的测试电源`);
   }
 }
 

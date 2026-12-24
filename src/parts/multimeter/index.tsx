@@ -1,52 +1,29 @@
 import { z } from 'zod';
 import { PartCategory } from '../categories';
 import type { PartDefinition } from '../definition';
-import { resistivePins } from '../resistive';
+import { dialAt, dialKey, dialStops, Jack, MeterFunction as F, rangeFor, usesTestSource } from './dial';
+import { buildMeter, excitationFrequency, meterPins, meterPorts } from './model';
+import { MultimeterSymbol } from './Symbol';
+export { MultimeterMode } from './dial';
 
-/** 仪表档位只在一个枚举中定义，参数、模型和读数共同使用。 */
-export enum MultimeterMode {
-  /** 高输入阻抗电压档。 */ Voltage = 0,
-  /** 低阻分流电流档。 */ Current = 1,
-  /** 内置测试电源的电阻档。 */ Resistance = 2,
-}
-
-/** 多用电表面板与档位旋钮。 */
-function MultimeterSymbol() {
-  return <svg viewBox="0 0 96 32"><path d="M0 16h30m36 0h30M30 2h36v28H30zM36 7h24v7H36z" />
-    <circle cx="48" cy="23" r="4" /><path d="m48 23 3-3" /></svg>;
-}
-
-/** 同一对表笔随档位改变内部电路，不以显示公式伪装电阻测量。 */
+/** 数字多用电表：旋钮、接线、量程和网表共享同一套档位定义。 */
 export const multimeter = {
-  type: 'multimeter', name: '多用电表', category: PartCategory.Instrument, prefix: 'MM', instrument: 'multimeter',
-  pins: resistivePins, referencePin: 'b',
-  description: 'V 档输入 10 MΩ；A 档内阻 0.1 Ω；Ω 档内置 1.5 V 电源和 1 kΩ 电阻，只测断电网络。时域 V/A 显示有效值。',
-  parameters: [{ id: 'mode', label: '测量档位', unit: '', initial: MultimeterMode.Voltage,
-    choices: [{ value: MultimeterMode.Voltage, label: '电压 V · 并联' }, { value: MultimeterMode.Current, label: '电流 A · 串联' },
-      { value: MultimeterMode.Resistance, label: '电阻 Ω · 断电测量' }],
-    schema: z.number().int().min(MultimeterMode.Voltage).max(MultimeterMode.Resistance) }],
-  Symbol: MultimeterSymbol,
-  /** 求解前按实际档位检查有源网络。 */
-  resistanceMeasurement(parameters) { return parameters.mode === MultimeterMode.Resistance; },
-  /** 电阻档由测试电源产生电流，R = U / 流出表笔的电流。 */
-  buildDc({ index, node, value }) {
-    const mode = value('mode');
-    if (mode === MultimeterMode.Resistance) {
-      const source = `v${index}`, inside = `mm${index}`;
-      return { lines: [`${source} ${inside} ${node('b')} DC 1.5`, `r${index} ${node('a')} ${inside} 1000`], currentVector: `i(${source})` };
-    }
-    const resistance = mode === MultimeterMode.Current ? 0.1 : 1e7;
-    return { lines: [`r${index} ${node('a')} ${node('b')} ${resistance}`], resistance };
+  type: 'multimeter', name: '多用电表（万用表）', category: PartCategory.Instrument, prefix: 'MM', instrument: 'multimeter',
+  pins: meterPins, ports: meterPorts, referencePin: Jack.Com, size: { width: 216, height: 348 },
+  description: '黑表笔接 COM，红表笔按档位换孔。电压并联、电流串联；电阻、通断、二极管、电容和 hFE 只测断电器件。电流孔始终接有分流器，超过额定电流将触发仪表保护。',
+  parameters: [{ id: dialKey, label: '旋钮档位与量程', unit: '', initial: rangeFor(F.Vdc, 20).id,
+    choices: dialStops.map(({ id, fn, label }) => ({ value: id, label: label === fn ? label : fn + ' · ' + label })),
+    schema: z.number().int().refine((id) => dialStops.some((stop) => stop.id === id), '量程无效') }] as const,
+  Symbol: MultimeterSymbol, damageLabel: '电流输入保护已断开',
+  /** 只把实际施加激励的端口视为测试源；三极管座与表笔相互隔离。 */
+  resistanceMeasurement(parameters, portId) {
+    const { fn } = dialAt(parameters[dialKey]);
+    if (fn === F.Gain) return portId === Jack.Base || portId === Jack.Collector;
+    return portId === Jack.Sense && usesTestSource(fn);
   },
-  /** 开路显示 OL；反向供能不输出看似可信的负电阻。 */
-  present(parameters, reading) {
-    if (!reading) return { state: '等待表笔接线' };
-    if (parameters.mode === MultimeterMode.Resistance) {
-      const resistance = reading.current < -1e-10 ? -reading.voltage / reading.current : Infinity;
-      return { state: 'Ω 档 · 仅限断电网络', measurement: { label: '电阻', value: resistance >= 0 ? resistance : Infinity, unit: 'Ω' } };
-    }
-    const current = parameters.mode === MultimeterMode.Current;
-    return { measurement: current ? { label: '电流', value: reading.currentRms ?? reading.current, unit: 'A' }
-      : { label: '电压', value: reading.voltageRms ?? reading.voltage, unit: 'V' } };
-  },
+  /** 电容档的内部测试振荡器也参与瞬态采样时间窗选择。 */
+  testFrequency(parameters) { return excitationFrequency(dialAt(parameters[dialKey])); },
+  buildDc: buildMeter,
+  /** 续算时测试正弦保持绝对相位。 */
+  buildTransient(context) { return buildMeter(context, context.startTime); },
 } satisfies PartDefinition;

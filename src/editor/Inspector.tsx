@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
-import { MousePointer2, RotateCcw, RotateCw, SlidersHorizontal, Trash } from 'lucide-react';
+import { MousePointer2, RotateCcw, RotateCw, SlidersHorizontal, Trash, Volume2, VolumeX } from 'lucide-react';
+import { bell } from '../parts/bell';
 import { getPart } from '../parts/registry';
 import { useEditor } from './store';
 import { ParameterField } from './inspector/ParameterField';
@@ -7,6 +8,7 @@ import { Readings } from './inspector/Readings';
 import { DamageNotice } from './inspector/DamageNotice';
 import { WireInspector } from './inspector/WireInspector';
 import type { PartInstance } from '../circuit/document';
+import { MeterReadings } from './multimeter/MeterReadings';
 
 const Scope = lazy(() => import('./measurements/Scope'));
 
@@ -22,6 +24,8 @@ function PartInspector({ part, transient }: {
   const [resetCount, setResetCount] = useState(0);
   const damage = useEditor((s) => s.damage.get(part.id));
   const repairPart = useEditor((s) => s.repairPart);
+  const muted = useEditor((s) => s.mutedBells.has(part.id));
+  const toggleBellMuted = useEditor((s) => s.toggleBellMuted);
   const reference = definition.groundPin !== undefined;
 
   /** 除了还原已保存参数，也丢弃尚未提交的输入和单位偏好。 */
@@ -33,6 +37,8 @@ function PartInspector({ part, transient }: {
   return <div className="inspection-content">
     <div className="object-title part-title"><div className="object-key">{part.id}</div>
       <div className="object-actions">
+        {part.type === bell.type && <button type="button" className="part-action" title={muted ? '已静音，点击开启电铃声音' : '声音已开启，点击静音'}
+          onClick={() => toggleBellMuted(part.id)}>{muted ? <VolumeX size={18} /> : <Volume2 size={18} />}</button>}
         <button type="button" className="part-action" title="旋转 90°（R）" onClick={rotate}><RotateCw size={16} />旋转</button>
         {definition.parameters.length > 0 && <button type="button" className="part-action" title="恢复元件默认参数"
           onMouseDown={(event) => event.preventDefault()} onClick={reset}><RotateCcw size={16} />重置</button>}
@@ -44,8 +50,9 @@ function PartInspector({ part, transient }: {
       {definition.parameters.map((field) => <ParameterField key={`${resetCount}:${field.id}`}
         partId={part.id} field={field} value={part.parameters[field.id]!} />)}
     </section>}
-    {!damage && <section className="inspector-section"><h3>实时读数</h3><Readings part={part} transient={transient} />
-      {transient && !reference && <p className="small-note">有效值和平均功率按当前仿真窗口统计。</p>}
+    {!damage && <section className="inspector-section"><h3>实时读数</h3>
+      {definition.instrument === 'multimeter' ? <MeterReadings part={part} /> : <Readings part={part} transient={transient} />}
+      {transient && !reference && definition.instrument !== 'multimeter' && <p className="small-note">有效值和平均功率按当前仿真窗口统计。</p>}
     </section>}
     {!damage && transient && !reference && <Suspense fallback={<p className="small-note">正在加载波形视图…</p>}><Scope part={part} /></Suspense>}
   </div>;
