@@ -20,6 +20,7 @@ export function ProjectFileDialog({ onDismiss, onFinish }: ProjectFileDialogProp
   const [exportError, setExportError] = useState('');
   const busy = state.phase === 'reading';
   const error = state.phase === 'failed' ? state.message : exportError;
+  const preview = state.phase === 'preview' ? state : null;
 
   /** 浏览器接手下载后才关闭窗口；失败时保留原位反馈。 */
   function download(): void {
@@ -32,22 +33,21 @@ export function ProjectFileDialog({ onDismiss, onFinish }: ProjectFileDialogProp
     }
   }
 
-  return <ToolbarDialog title={state.phase === 'preview' ? '载入这个项目？' : '项目文件'}
-    description={state.phase === 'preview' ? '确认后将替换当前画布，本机保存的草稿不会改变。'
-      : '本机草稿保存在当前浏览器。导出 JSON 可在其他设备继续编辑。'} onDismiss={onDismiss}>
-    {state.phase === 'preview' ? <>
-      <div className="cl-file-preview">
-        <FileJson /><div><strong>{state.source}</strong><p>{state.project.mode === 'transient' ? '瞬态' : '直流'}
-          {' · '}{state.project.circuit.parts.length} 个元件 · {state.project.circuit.wires.length} 条导线</p></div>
-      </div>
-      <div className="cl-dialog-foot">
-        <button className="cl-secondary" type="button" onClick={reset}>返回</button>
-        <button className="cl-primary" type="button" onClick={() => {
-          useEditor.getState().replace(state.project);
-          onFinish(`已载入${state.source}`);
-        }}>替换当前画布</button>
-      </div>
-    </> : <>
+  return <ToolbarDialog title={preview ? '载入这个项目？' : '项目文件'}
+    description={preview ? '确认后将替换当前画布，本机保存的草稿不会改变。'
+      : '本机草稿保存在当前浏览器。导出 JSON 可在其他设备继续编辑。'}
+    onDismiss={onDismiss}
+    footer={preview ? <>
+      <button className="cl-secondary" type="button" onClick={reset}>返回</button>
+      <button className="cl-primary" type="button" onClick={() => {
+        useEditor.getState().replace(preview.project);
+        onFinish(`已载入${preview.source}`);
+      }}>替换当前画布</button>
+    </> : undefined}>
+    {preview ? <div className="cl-file-preview">
+      <FileJson /><div><strong>{preview.source}</strong><p>{preview.project.mode === 'transient' ? '瞬态' : '直流'}
+        {' · '}{preview.project.circuit.parts.length} 个元件 · {preview.project.circuit.wires.length} 条导线</p></div>
+    </div> : <>
       <div className="cl-file-actions">
         <button type="button" disabled={busy} onClick={() => { setExportError(''); readLocal(); }}>
           <HardDrive /><span><strong>载入本机草稿</strong><small>恢复上次点击「保存」时的电路</small></span><ChevronRight />

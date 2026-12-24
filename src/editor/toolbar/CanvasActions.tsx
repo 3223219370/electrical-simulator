@@ -22,14 +22,13 @@ export function CanvasActions() {
     <button type="button" className="cl-icon-button cl-clear" title="清空画布" disabled={empty}
       onClick={() => setConfirmClear(true)}><Trash2 /></button>
     {confirmClear && <ToolbarDialog title="清空当前画布？" description="当前元件和导线将被移除。本机保存的草稿不会改变。"
-      onDismiss={() => setConfirmClear(false)}>
-      <div className="cl-dialog-foot">
+      onDismiss={() => setConfirmClear(false)}
+      footer={<>
         <button type="button" className="cl-secondary" autoFocus onClick={() => setConfirmClear(false)}>取消</button>
         <button type="button" className="cl-danger" onClick={() => {
           useEditor.getState().clear();
           setConfirmClear(false);
         }}>清空画布</button>
-      </div>
-    </ToolbarDialog>}
+      </>} />}
   </>;
 }

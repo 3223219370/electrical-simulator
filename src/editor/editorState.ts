@@ -49,8 +49,10 @@ export interface EditorState {
   move: (id: string, position: Point) => void;
   /** 一次性提交已经确认的走线布局，原始引用可复用已生成的路径。 */
   setWireLayout: (guides: CircuitDocument['wireGuides']) => void;
-  /** 恢复单根导线的自动走线，其余导线保持原样。 */
-  resetWireRoute: (id: string) => void;
+  /** 设置单根导线的显示颜色，不改变电气连接或重启仿真。 */
+  setWireColor: (id: string, color: string) => void;
+  /** 将单根导线的颜色和走线作为一次编辑恢复默认，其余导线保持原样。 */
+  resetWire: (id: string) => void;
   /** 将整次拖动合并为一次撤销。 */
   endMove: () => void;
   /** 提交参数表单或开关的值。 */

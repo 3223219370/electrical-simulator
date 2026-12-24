@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 /** 文件格式版本，不随应用版本变化。 */
 export const DOCUMENT_VERSION = 1;
+/** 未自定义颜色的导线使用同一默认配色。 */
+export const DEFAULT_WIRE_COLOR = '#53757a';
 /** 直流分析单一工作点；交流/时域保留器件储能和波形的时间信息。 */
 export const simulationModes = ['dc', 'transient'] as const;
 /** 项目所选的分析方式。 */
@@ -62,6 +64,8 @@ export const documentSchema = z.object({
   rotations: z.record(id, z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)])).optional(),
   /** 每根导线的手动走线位置；不记录的线始终自动避障。 */
   wireGuides: z.record(id, z.array(wireGuideSchema).nonempty()).optional(),
+  /** 导线自定义颜色独立于电气数据保存；旧存档缺省时使用默认颜色。 */
+  wireColors: z.record(id, z.string().regex(/^#[0-9a-f]{6}$/i).toLowerCase()).optional(),
 });
 
 /** 可序列化、独立于编辑器的电路文件。 */
@@ -76,6 +80,11 @@ export type Terminal = z.infer<typeof terminalSchema>;
 export type Point = z.infer<typeof pointSchema>;
 /** 只用于布局，不生成电气节点或额外导线。 */
 export type WireGuide = z.infer<typeof wireGuideSchema>;
+
+/** 读取导线显示颜色，仅接受自身记录，避免导入的编号命中对象原型属性。 */
+export function getWireColor(colors: CircuitDocument['wireColors'], id: string): string {
+  return (colors && Object.hasOwn(colors, id) ? colors[id] : undefined) ?? DEFAULT_WIRE_COLOR;
+}
 
 /** 元组编码避免元件编号和引脚编号的拼接歧义。 */
 export function terminalKey({ partId, pinId }: Terminal): string {

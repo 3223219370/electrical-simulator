@@ -77,6 +77,10 @@ h2, h3, p, dl, dd { margin: 0; }
 .part-damage .part-action { margin-top: 4px; }
 .inspector-section { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
 .inspector-section h3 { margin-bottom: 9px; }
+.wire-color-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #344953; }
+.wire-color-field input {
+  width: 48px; height: 32px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer;
+}
 .parameter { position: relative; margin: 11px 0 0; }
 .parameter label, .toggle-field > span { color: #344953; }
 .parameter-input { margin-top: 5px; display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 6px; }

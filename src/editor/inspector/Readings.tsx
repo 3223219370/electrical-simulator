@@ -39,7 +39,7 @@ export function Readings({ part, transient }: {
   /** 是否展示时间窗口统计。 */ transient: boolean;
 }) {
   const definition = getPart(part.type);
-  const reading = useSimulationView((s) => s.status === 'ready' || s.status === 'paused' ? s.parts[part.id] : undefined);
+  const reading = useSimulationView((s) => s.parts[part.id]);
   const presentation = definition.present?.(part.parameters, reading);
   if (definition.groundPin !== undefined) return <dl className="meter-grid">
     <Meter label="参考电位" value={0} unit="V" note="电位基准" />

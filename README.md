@@ -25,7 +25,7 @@ CircuitLab 是一个用于学习和演示的电路仿真工作台。把元件拖
 
 ## 快速启动
 
-推荐使用 Node.js 22.12 或更新版本，以及项目指定的 pnpm 12.3.4。下载或克隆本仓库后，在根目录运行：
+推荐使用 Node.js 22.12 或更新版本，并使用 pnpm 管理依赖，不固定 pnpm 版本。下载或克隆本仓库后，在根目录运行：
 
 ```bash
 pnpm install --frozen-lockfile

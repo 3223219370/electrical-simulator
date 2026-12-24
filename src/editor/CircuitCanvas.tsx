@@ -2,6 +2,7 @@ import { useMemo, type DragEvent } from 'react';
 import {
   Background, BackgroundVariant, ConnectionLineType, ConnectionMode, Panel, ReactFlow, useReactFlow, type NodeChange,
 } from '@xyflow/react';
+import { getWireColor } from '../circuit/document';
 import type { Circuit } from '../circuit/document';
 import { parts } from '../parts/registry';
 import { PartNode, type PartNodeModel } from './PartNode';
@@ -39,7 +40,7 @@ export function CircuitCanvas() {
   const selectedId = useEditor((s) => s.selectedId), selectedWireId = useEditor((s) => s.selectedWireId);
   const { add, move, connect, select, selectWire, beginMove, endMove } = useEditor.getState();
   const { screenToFlowPosition } = useReactFlow();
-  const { circuit, positions, rotations } = project;
+  const { circuit, positions, rotations, wireColors } = project;
   const { draft, previewWire, paths, bounds, pending, notice, ready } = useCanvasRouting(project, selectedWireId);
   const shared = useMemo(() => sharedPins(circuit.wires), [circuit.wires]);
   const nodes = useMemo<PartNodeModel[]>(() => circuit.parts.map((part) => ({
@@ -48,8 +49,9 @@ export function CircuitCanvas() {
   })), [circuit.parts, positions, rotations, shared, selectedId]);
   const wires = useMemo<CircuitEdge[]>(() => circuit.wires.map(({ id, from, to }) => ({
     id, type: 'wire', source: from.partId, sourceHandle: from.pinId, target: to.partId, targetHandle: to.pinId,
-    selected: selectedWireId === id, data: { drawing: paths.get(id), pending, preview: previewWire, draft: draft?.id === id ? draft : undefined },
-  })), [circuit.wires, paths, selectedWireId, pending, draft, previewWire]);
+    selected: selectedWireId === id, data: { color: getWireColor(wireColors, id), drawing: paths.get(id), pending,
+      preview: previewWire, draft: draft?.id === id ? draft : undefined },
+  })), [circuit.wires, wireColors, paths, selectedWireId, pending, draft, previewWire]);
 
   /** 拖动过程更新位置；React Flow 尺寸、焦点等都不写进文档。 */
   function moveNodes(changes: NodeChange<PartNodeModel>[]) {

@@ -7,16 +7,18 @@ interface ToolbarDialogProps {
   title: string;
   /** 解释当前操作的范围。 */
   description: string;
-  /** 操作区或预览区。 */
-  children: ReactNode;
+  /** 正文；超出可用高度时独立滚动。 */
+  children?: ReactNode;
+  /** 固定在正文下方的提示和操作按钮。 */
+  footer?: ReactNode;
   /** 关闭并卸载当前窗口。 */
   onDismiss: () => void;
   /** 默认居中；设置从右侧打开。 */
   variant?: 'drawer';
 }
 
-/** 原生 dialog 管理焦点、Escape 和背景隔离；关闭后归还触发按钮焦点。 */
-export function ToolbarDialog({ title, description, children, onDismiss, variant }: ToolbarDialogProps) {
+/** 统一弹窗的标题、滚动正文和页脚，并保留原生模态及关闭行为。 */
+export function ToolbarDialog({ title, description, children, footer, onDismiss, variant }: ToolbarDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const dialog = ref.current;
@@ -31,7 +33,8 @@ export function ToolbarDialog({ title, description, children, onDismiss, variant
         <div><h2>{title}</h2><p>{description}</p></div>
         <button type="button" className="cl-icon-button" title="关闭" onClick={onDismiss}><X /></button>
       </div>
-      {children}
+      {children != null && <div className="cl-dialog-body">{children}</div>}
+      {footer != null && <div className="cl-dialog-foot">{footer}</div>}
     </div>
   </dialog>;
 }

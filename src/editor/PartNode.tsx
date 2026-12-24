@@ -24,7 +24,7 @@ export const PartNode = memo(function PartNode({ data, selected }: NodeProps<Par
   const { Symbol, name, pins, parameters, groundPin, symbolHeight = GLYPH_SIZE.height } = definition;
   const update = useUpdateNodeInternals();
   useLayoutEffect(() => { update(part.id); }, [part.id, part.type, rotation, update]);
-  const reading = useSimulationView((s) => s.status === 'ready' || s.status === 'paused' ? s.parts[part.id] : undefined);
+  const reading = useSimulationView((s) => s.parts[part.id]);
   const running = useSimulationView((s) => s.status === 'ready');
   const burned = useEditor((s) => s.damage.has(part.id));
   const presentation = definition.present?.(part.parameters, burned ? undefined : reading);

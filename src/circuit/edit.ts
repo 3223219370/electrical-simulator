@@ -37,8 +37,7 @@ export function removePart(project: CircuitDocument, id: string): CircuitDocumen
   delete rotations[id];
   const wires = project.circuit.wires.filter((wire) => wire.from.partId !== id && wire.to.partId !== id);
   return {
-    ...project, positions, rotations,
-    wireGuides: remainingWireGuides(project, wires),
+    ...project, positions, rotations, ...remainingWireSettings(project, wires),
     circuit: {
       parts: project.circuit.parts.filter((part) => part.id !== id),
       wires,
@@ -46,10 +45,13 @@ export function removePart(project: CircuitDocument, id: string): CircuitDocumen
   };
 }
 
-/** 删除实体时同步删除其显示约束；其余导线保持原来的手动位置。 */
-export function remainingWireGuides(project: CircuitDocument, wires: CircuitDocument['circuit']['wires']) {
-  if (!project.wireGuides) return undefined;
+/** 删除实体时统一清理关联导线的走线和颜色，其余导线的设置保持原样。 */
+export function remainingWireSettings(project: CircuitDocument, wires: CircuitDocument['circuit']['wires']) {
   const ids = new Set(wires.map((wire) => wire.id));
-  const remaining = Object.entries(project.wireGuides).filter(([id]) => ids.has(id));
-  return remaining.length ? Object.fromEntries(remaining) : undefined;
+  const guides = Object.entries(project.wireGuides ?? {}).filter(([id]) => ids.has(id));
+  const colors = Object.entries(project.wireColors ?? {}).filter(([id]) => ids.has(id));
+  return {
+    wireGuides: guides.length ? Object.fromEntries(guides) : undefined,
+    wireColors: colors.length ? Object.fromEntries(colors) : undefined,
+  };
 }

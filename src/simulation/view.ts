@@ -15,9 +15,9 @@ export interface SimulationView {
   message: string;
   /** 当前采样点的物理时间，秒。 */
   time: number;
-  /** 元件编号到工作点读数。 */
+  /** 最近发布的元件读数；同一实验重算时保留，新实验、空画布或失败时清空。 */
   parts: Record<string, PartReading>;
-  /** 导线 from → to 方向的常规电流，A；无法从理想电路唯一求出时省略。 */
+  /** 与元件读数同帧保留或清空的 from → to 常规电流，A；无法唯一求出时省略。 */
   wires: Record<string, number>;
 }
 

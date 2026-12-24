@@ -30,8 +30,8 @@ export interface RoutingReply {
 }
 
 /** 将坐标、旋转和注册端子换算为路由器与画布共用的端点。 */
-export function makeShapes(parts: Circuit['parts'], positions: Record<string, Point>, rotations?: Record<string, number>): RoutingShape[] {
-  return parts.map(({ id, type }) => ({
+export function makeShapes(partTypes: ReadonlyMap<string, string>, positions: Record<string, Point>, rotations?: Record<string, number>): RoutingShape[] {
+  return Array.from(partTypes, ([id, type]) => ({
     id, ...positions[id]!,
     pins: getPart(type).pins.map((pin) => ({
       key: terminalKey({ partId: id, pinId: pin.id }), ...pinPlacement(pin, rotations?.[id] ?? 0),

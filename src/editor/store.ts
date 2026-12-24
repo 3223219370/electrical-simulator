@@ -1,6 +1,7 @@
 import { create } from 'zustand';
-import { DOCUMENT_VERSION, type CircuitDocument, type PartInstance } from '../circuit/document';
-import { appendPart, appendWire, remainingWireGuides, removePart } from '../circuit/edit';
+import { DEFAULT_WIRE_COLOR, DOCUMENT_VERSION, getWireColor } from '../circuit/document';
+import type { CircuitDocument, PartInstance } from '../circuit/document';
+import { appendPart, appendWire, remainingWireSettings, removePart } from '../circuit/edit';
 import { createExample } from '../projects/example';
 import { createPart, getPart } from '../parts/registry';
 import type { DamageMap } from '../simulation/ratings';
@@ -120,12 +121,31 @@ export const useEditor = create<EditorState>((set, get) => {
       const project = get().project;
       if (project.wireGuides !== wireGuides) commit({ ...project, wireGuides });
     },
-    resetWireRoute: (id) => {
+    setWireColor: (id, color) => {
       const project = get().project;
-      if (!project.wireGuides || !Object.hasOwn(project.wireGuides, id)) return;
-      const wireGuides = { ...project.wireGuides };
-      delete wireGuides[id];
-      get().setWireLayout(Object.keys(wireGuides).length ? wireGuides : undefined);
+      if (!project.circuit.wires.some((wire) => wire.id === id) || getWireColor(project.wireColors, id) === color) return;
+      const wireColors = { ...project.wireColors, [id]: color };
+      if (color === DEFAULT_WIRE_COLOR) delete wireColors[id];
+      commit({ ...project, wireColors: Object.keys(wireColors).length ? wireColors : undefined });
+    },
+    resetWire: (id) => {
+      const project = get().project;
+      const manual = project.wireGuides !== undefined && Object.hasOwn(project.wireGuides, id);
+      const colored = project.wireColors !== undefined && Object.hasOwn(project.wireColors, id);
+      if (!manual && !colored) return;
+      let wireGuides = project.wireGuides;
+      let wireColors = project.wireColors;
+      if (manual) {
+        const remaining = { ...wireGuides };
+        delete remaining[id];
+        wireGuides = Object.keys(remaining).length ? remaining : undefined;
+      }
+      if (colored) {
+        const remaining = { ...wireColors };
+        delete remaining[id];
+        wireColors = Object.keys(remaining).length ? remaining : undefined;
+      }
+      commit({ ...project, wireGuides, wireColors });
     },
     setParameter: (id, field, value) => {
       const project = get().project;
@@ -154,7 +174,7 @@ export const useEditor = create<EditorState>((set, get) => {
       if (selectedId !== null) { commit(removePart(project, selectedId)); return; }
       if (selectedWireId === null) return;
       const wires = project.circuit.wires.filter((w) => w.id !== selectedWireId);
-      commit({ ...project, circuit: { ...project.circuit, wires }, wireGuides: remainingWireGuides(project, wires) });
+      commit({ ...project, circuit: { ...project.circuit, wires }, ...remainingWireSettings(project, wires) });
     },
     arrange: () => {
       const project = get().project;

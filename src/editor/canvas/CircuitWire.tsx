@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { getSmoothStepPath, Position, type Edge, type EdgeProps } from '@xyflow/react';
+import { DEFAULT_WIRE_COLOR } from '../../circuit/document';
 import type { Point } from '../../circuit/document';
 import type { WireDrawing } from './bridges';
 import { PIN_HIT_SIZE } from './geometry';
@@ -9,6 +10,8 @@ import type { WirePreview } from './useWireDrag';
 
 /** React Flow 管理选中和点击；真实线路及电子沿同一条 SVG 路径绘制。 */
 export type CircuitEdge = Edge<{
+  /** 来自项目显示配置的导线颜色。 */
+  color: string;
   /** 已完成的避障路径。 */
   drawing?: WireDrawing;
   /** 异步重算时可沿用仍与原端子对齐的路径。 */
@@ -48,7 +51,7 @@ export function CircuitWire({ id, data, selected, sourceX, sourceY, targetX, tar
       <rect {...drawing.bounds} fill="white" />
       <path d={drawing.gaps} fill="none" stroke="black" strokeWidth={8} />
     </mask></defs>}
-    <g className={selected ? 'circuit-wire is-selected' : 'circuit-wire'}
+    <g className={selected ? 'circuit-wire is-selected' : 'circuit-wire'} style={{ color: data?.color ?? DEFAULT_WIRE_COLOR }}
       mask={drawing?.gaps ? `url(#${maskId})` : undefined}>
       {selected && <path d={d} className="circuit-wire-halo" />}
       {drawing ? <WireFlowArrows id={id} path={drawing.path} />

@@ -70,7 +70,11 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
     const seed = presolveCheckpoint(previous, mode, epoch, damage);
     const entry: Binding = { circuit, mode, epoch, damage };
     binding.current = entry;
-    useSimulationView.setState({ status: 'idle', message: '', time: seed.time, parts: {}, wires: {} });
+    const preserveView = previous?.epoch === epoch && previous.mode === mode && circuit.wires.length > 0;
+    // 同一实验的带电操作保留最后一帧；新实验、普通电气编辑和空画布仍立即清空。
+    if (!preserveView) {
+      useSimulationView.setState({ status: 'idle', message: '', time: seed.time, parts: {}, wires: {} });
+    }
     if (!circuit.wires.length) return;
     try {
       entry.session = new Playback(prepare(circuit, mode, damage), engine, seed, reportBurnout);

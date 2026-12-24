@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { CircuitDocument } from '../../circuit/document';
 import { useEditor } from '../store';
 import type { WireDrawing } from './bridges';
@@ -19,7 +20,9 @@ export function useCanvasRouting(project: CircuitDocument, selectedWireId: strin
   const guides = useMemo(() => id && candidate ? { ...project.wireGuides, [id]: candidate } : project.wireGuides,
     [id, candidate, project.wireGuides]);
   const { circuit, positions, rotations } = project;
-  const shapes = useMemo(() => makeShapes(circuit.parts, positions, rotations), [circuit.parts, positions, rotations]);
+  // 电气参数不改变端子几何；编号和类型未变时复用布线输入。
+  const partTypes = useEditor(useShallow((state) => new Map(state.project.circuit.parts.map(({ id, type }) => [id, type]))));
+  const shapes = useMemo(() => makeShapes(partTypes, positions, rotations), [partTypes, positions, rotations]);
   const links = useMemo(() => makeConnections(circuit.wires), [circuit.wires]);
   const scene = useMemo(() => ({ shapes, wires: links, guides }), [shapes, links, guides]);
   const { finished, error } = useWireRoutes(scene);

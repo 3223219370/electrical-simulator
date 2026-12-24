@@ -14,7 +14,15 @@ export function ExamplePicker() {
       <BookOpen /><span>示例</span><ChevronDown className="cl-chevron" />
     </button>
     {open && <ToolbarDialog title="电路示例" description="选择一个接好线的实验，载入后可直接观察或修改。"
-      onDismiss={() => setOpen(false)}>
+      onDismiss={() => setOpen(false)}
+      footer={<>
+        <small>载入将替换当前画布。</small>
+        <button type="button" className="cl-secondary" onClick={() => setOpen(false)}>取消</button>
+        <button type="button" className="cl-primary" onClick={() => {
+          useEditor.getState().replace(createProjectExample(selected));
+          setOpen(false);
+        }}>载入示例</button>
+      </>}>
       <div className="cl-example-list">
         {projectExamples.map((example, index) => <label key={example.id} className="cl-example-choice">
           <input type="radio" name={group} checked={selected === example} onChange={() => setSelected(example)} />
@@ -25,14 +33,6 @@ export function ExamplePicker() {
           </span>
           <span className="cl-radio-mark">{selected === example && <Check />}</span>
         </label>)}
-      </div>
-      <div className="cl-dialog-foot">
-        <small>载入将替换当前画布。</small>
-        <button type="button" className="cl-secondary" onClick={() => setOpen(false)}>取消</button>
-        <button type="button" className="cl-primary" onClick={() => {
-          useEditor.getState().replace(createProjectExample(selected));
-          setOpen(false);
-        }}>载入示例</button>
       </div>
     </ToolbarDialog>}
   </>;

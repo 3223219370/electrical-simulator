@@ -2,7 +2,7 @@ import { createContext, useCallback, useEffect, useRef, type ReactNode } from 'r
 import { useSimulationView, type SimulationView } from '../../simulation/view';
 import { useEditor } from '../store';
 
-/** 速度以 from → to 为正；暂停时保留速度方向，但传入零时间增量。 */
+/** 速度以 from → to 为正；暂停或重算时保留方向，但传入零时间增量。 */
 type PaintElectrons = (speed: number, seconds: number) => void;
 /** 登记一根导线的绘图回调，返回该次登记的清理函数。 */
 type RegisterWire = (id: string, paint: PaintElectrons) => () => void;
@@ -14,7 +14,7 @@ const referenceCurrent = 1;
 
 /** 电流流入方向与电子相反；无读数或不可见的漏电不显示为持续流动。 */
 function electronSpeed(view: SimulationView, id: string): number {
-  if (view.status !== 'ready' && view.status !== 'paused') return 0;
+  // 读数的保留与失效由仿真层统一管理；重算时沿用方向，tick 负责冻结位移。
   const current = view.wires[id];
   if (current === undefined || !Number.isFinite(current) || Math.abs(current) < visibleCurrent) return 0;
   // 同一负载升压会增大电流。平滑接近上限，避免常用电压下的流速被截成相同值。

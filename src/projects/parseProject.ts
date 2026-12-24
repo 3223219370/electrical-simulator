@@ -87,6 +87,9 @@ export function parseProject(input: unknown): CircuitDocument {
   for (const id of Object.keys(project.wireGuides ?? {})) {
     if (!wireIds.has(id)) throw new Error(`走线位置引用了不存在的导线：${id}`);
   }
+  for (const id of Object.keys(project.wireColors ?? {})) {
+    if (!wireIds.has(id)) throw new Error(`颜色设置引用了不存在的导线：${id}`);
+  }
   return project;
 }
 

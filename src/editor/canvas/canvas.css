@@ -5,9 +5,7 @@
   overflow: hidden;
   background: #f7f9f8;
   color: #233f47;
-  --circuit-trace: #53757a;
   --circuit-selected: #18757a;
-  --circuit-electron: #148cbd;
 }
 .circuit-canvas .react-flow { background: transparent; }
 .circuit-canvas .react-flow__connection-path { stroke: var(--circuit-selected); stroke-width: 2; stroke-dasharray: 5 4; }
@@ -81,11 +79,11 @@
   border-color: var(--circuit-selected); box-shadow: 0 0 0 4px rgb(24 117 122 / 16%);
 }
 .circuit-wire { fill: none; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
-.circuit-wire-trace { stroke: var(--circuit-trace); stroke-width: 2; }
-.circuit-wire.is-selected .circuit-wire-trace { stroke: var(--circuit-selected); stroke-width: 2.4; }
+.circuit-wire-trace { stroke: currentColor; stroke-width: 2; }
+.circuit-wire.is-selected .circuit-wire-trace { stroke-width: 2.4; }
 .circuit-wire-halo { stroke: #c9e5e3; stroke-width: 7; }
 .circuit-wire-electrons { fill: none; stroke: var(--circuit-electron); stroke-width: 2.3; }
-.circuit-wire-preview { fill: none; stroke: #82979b; stroke-width: 1.8; stroke-dasharray: 4 4; }
+.circuit-wire-preview { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-dasharray: 4 4; }
 .circuit-wire-preview.blocked { stroke: #af6323; }
 .circuit-canvas .circuit-zoom {
   display: flex; align-items: center; gap: 1px; margin: 14px; padding: 3px;
@@ -103,7 +101,7 @@
   display: flex; align-items: center; gap: 6px; margin: 21px 15px; padding: 2px 5px;
   color: #566c73; background: #f7f9f8; font-size: .875rem; pointer-events: none;
 }
-.circuit-flow-key > span { color: var(--circuit-electron); font-size: 1rem; line-height: 1; }
+.circuit-flow-key > span { color: var(--circuit-electron); font-size: .875rem; line-height: 1; }
 .circuit-canvas .circuit-routing-note {
   max-width: calc(100% - 34px); margin: 13px; padding: 5px 9px; border-radius: 5px;
   background: #fffaf0; border: 1px solid #ebdaba; color: #735622; font-size: 1rem; overflow-wrap: anywhere;
