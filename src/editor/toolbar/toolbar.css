@@ -70,7 +70,18 @@
 .cl-live[data-status='ready'] i { background: #1b946b; }
 .cl-live[data-status='computing'] i { background: var(--cl-accent); }
 .cl-live[data-status='paused'] i { background: #ae7924; }
-.cl-live[data-status='error'] i { background: #c13d49; }
+.cl-sim-controls:has(.cl-sim-error) { flex: 1 1 32rem; flex-wrap: wrap; min-width: 0; justify-self: stretch; }
+.cl-sim-error {
+  display: flex; align-items: flex-start; gap: 8px; flex: 1 1 14rem; min-width: 0; max-width: 36rem;
+  padding: 6px 10px; border: 1px solid #edc8c3; border-radius: 6px; background: #fff3f1;
+  color: #6f302e; font-size: .9375rem; line-height: 1.45;
+}
+.cl-sim-error strong { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--danger); }
+.cl-sim-error-reason { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; max-height: 6lh; overflow-y: auto; }
+.cl-sim-error .cl-locate {
+  display: inline-flex; align-items: center; gap: 3px; align-self: center; flex: none;
+  margin-left: auto; padding: 3px 5px; color: var(--danger); background: #fff; border: 1px solid #edc8c3;
+}
 
 .cl-dialog {
   width: min(462px, calc(100vw - 28px)); max-height: calc(100dvh - 32px); margin: auto;
@@ -171,6 +182,7 @@
   .cl-modes { grid-area: 2 / 1; justify-self: start; max-width: 100%; flex-wrap: wrap; }
   .cl-mode span { padding-inline: 5px; gap: 3px; }
   .cl-toolbar .cl-run { grid-area: 2 / 2; justify-self: end; min-width: 0; }
+  .cl-sim-error { grid-area: 3 / 1 / auto / -1; max-width: none; }
   .cl-project-controls { gap: 2px; }
   .cl-dialog-inner { --cl-dialog-padding: 16px; }
 }

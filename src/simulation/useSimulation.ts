@@ -5,6 +5,7 @@ import { Playback, type Checkpoint } from './playback';
 import type { DamageMap } from './ratings';
 import { useSimulationView } from './view';
 import { WorkerClient } from './workerClient';
+import { WiringError } from './wiringError';
 
 /** 分析会话所绑定的文档版本和实验代次。 */
 interface Binding {
@@ -57,7 +58,7 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
     binding.current?.session?.stop();
     binding.current = null;
     engine.dispose();
-    useSimulationView.setState({ status: 'idle', message: '', time: 0, parts: {}, wires: {}, fields: undefined });
+    useSimulationView.setState({ status: 'idle', message: '', wiringTargets: undefined, time: 0, parts: {}, wires: {}, fields: undefined });
   }, [engine]);
 
   useLayoutEffect(() => {
@@ -72,8 +73,8 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
     binding.current = entry;
     const preserveView = previous?.epoch === epoch && previous.mode === mode && circuit.wires.length > 0;
     // 同一实验的带电操作保留最后一帧；新实验、普通电气编辑和空画布仍立即清空。
-    if (!preserveView) {
-      useSimulationView.setState({ status: 'idle', message: '', time: seed.time, parts: {}, wires: {}, fields: undefined });
+    if (!preserveView || !previous?.session) {
+      useSimulationView.setState({ status: 'idle', message: '', wiringTargets: undefined, time: seed.time, parts: {}, wires: {}, fields: undefined });
     }
     if (!circuit.wires.length) return;
     try {
@@ -81,7 +82,7 @@ export function useSimulation({ circuit, mode, running, epoch, damage, reportBur
       entry.session.setRunning(running);
     } catch (error) {
       useSimulationView.setState({ status: 'error', message: error instanceof Error ? error.message : String(error),
-        time: 0, parts: {}, wires: {}, fields: undefined });
+        wiringTargets: error instanceof WiringError ? error.targets : undefined, time: 0, parts: {}, wires: {}, fields: undefined });
     }
   }, [circuit, mode, running, epoch, damage, reportBurnout, engine]);
 }

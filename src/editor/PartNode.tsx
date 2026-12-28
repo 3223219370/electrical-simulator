@@ -4,6 +4,7 @@ import type { PartInstance } from '../circuit/document';
 import { getPart } from '../parts/registry';
 import { useSimulationView } from '../simulation/view';
 import { formatReading } from './measurements/units';
+import { InstrumentFace } from './canvas/InstrumentFace';
 import { GLYPH_SIZE, PartTerminals } from './canvas/PartTerminals';
 import { getPartSize, pinPlacement } from './canvas/geometry';
 import { useEditor } from './store';
@@ -19,6 +20,8 @@ export type PartNodeModel = Node<{
   rotation: number;
   /** 实际有两条及以上导线连接的端子。 */
   sharedPins?: ReadonlySet<string>;
+  /** 当前错误指向的端子；独立于用户选择和拖线操作。 */
+  errorPins?: ReadonlySet<string>;
 }, 'part'>;
 
 /** 各节点只订阅自己的采样值；旋转后通知 React Flow 重新测量端子。 */
@@ -55,20 +58,22 @@ const StandardPartNode = memo(function StandardPartNode({ data, selected }: Node
   // 地电位由参考节点定义；处于理想导线环时，只有分流读数是不确定的。
   const voltage = reading?.voltage ?? (groundPin !== undefined ? 0 : undefined);
   return <div className={`circuit-part${selected ? ' is-selected' : ''}${upright ? ' is-upright' : ''}${burned ? ' is-burned' : ''}`} title={title}>
-    <PartTerminals pins={pins} rotation={rotation} glyphHeight={symbolHeight} size={size} sharedPins={sharedPins} />
+    <PartTerminals pins={pins} rotation={rotation} glyphHeight={symbolHeight} size={size} sharedPins={sharedPins} errorPins={data.errorPins} />
     <div className="circuit-glyph" style={{ width: GLYPH_SIZE.width, height: symbolHeight, transform: `translate(-50%, -50%) rotate(${rotation}deg)` }}>
       <Symbol {...presentation?.symbol} brightness={burned ? 0 : (presentation?.symbol?.brightness ?? reading?.brightness)}
         closed={burned ? false : closed} running={running && !burned} />
     </div>
-    <div className="circuit-info" data-side={labelSide} style={{ width: labelWidth }}>
-      <div className="circuit-label"><strong>{part.id}</strong><span>{name}</span></div>
-      <div className="circuit-reading">
-        {burned && <span className="circuit-damage-label">{damageLabel}</span>}
-        {!burned && measurement && <><span>{formatReading(measurement.value, measurement.unit)}</span><span>{presentation?.state ?? measurement.label}</span></>}
-        {!burned && !measurement && (voltage !== undefined ? <><span>{formatReading(voltage, 'V')}</span><span>{presentation?.state ?? (reading ? formatReading(reading.current, 'A') : '—')}</span></>
-          : <span>{presentation?.state ?? label ?? fixedValue}</span>)}
-      </div>
-    </div>
+    {!burned && definition.instrument && measurement
+      ? <InstrumentFace id={part.id} name={name} measurement={measurement} state={presentation?.state} />
+      : <div className="circuit-info" data-side={labelSide} style={{ width: labelWidth }}>
+        <div className="circuit-label"><strong>{part.id}</strong><span>{name}</span></div>
+        <div className="circuit-reading">
+          {burned && <span className="circuit-damage-label">{damageLabel}</span>}
+          {!burned && measurement && <><span>{formatReading(measurement.value, measurement.unit)}</span><span>{presentation?.state ?? measurement.label}</span></>}
+          {!burned && !measurement && (voltage !== undefined ? <><span>{formatReading(voltage, 'V')}</span><span>{presentation?.state ?? (reading ? formatReading(reading.current, 'A') : '—')}</span></>
+            : <span>{presentation?.state ?? label ?? fixedValue}</span>)}
+        </div>
+      </div>}
     {toggle && !burned && <button type="button" className="circuit-lever nodrag nopan"
       title={`${label} · 点击${toggle.toggleLabels![closed ? 0 : 1]}`}
       onClick={(event) => {

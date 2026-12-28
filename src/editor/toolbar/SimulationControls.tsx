@@ -1,4 +1,5 @@
-import { Pause, Play } from 'lucide-react';
+import { useReactFlow, useStoreApi } from '@xyflow/react';
+import { CircleAlert, LocateFixed, Pause, Play } from 'lucide-react';
 import { useId } from 'react';
 import { simulationModes, type SimulationMode } from '../../circuit/document';
 import { useSimulationView, type SimulationView } from '../../simulation/view';
@@ -15,6 +16,17 @@ const statusLabels = {
 function LiveStatus() {
   const status = useSimulationView((state) => state.status);
   const message = useSimulationView((state) => state.message);
+  const targets = useSimulationView((state) => state.wiringTargets);
+  const { fitView } = useReactFlow();
+  const flow = useStoreApi();
+  if (status === 'error') return <div className="cl-sim-error">
+    <strong><CircleAlert size={16} />{statusLabels[status]}</strong>
+    {message && <span className="cl-sim-error-reason">{message}</span>}
+    {targets && <button type="button" className="cl-locate" title="在画布上查看标出的元件和接线端" onClick={() => {
+      flow.getState().domNode?.scrollIntoView({ block: 'nearest' });
+      return fitView({ nodes: Array.from(targets.keys(), (id) => ({ id })), padding: 0.35, maxZoom: 1.25 });
+    }}><LocateFixed size={15} />定位</button>}
+  </div>;
   return <span className="cl-live" data-status={status} title={message || statusLabels[status]}>
     <i />{statusLabels[status]}
   </span>;

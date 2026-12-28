@@ -152,7 +152,6 @@ h2, h3, p, dl, dd { margin: 0; }
 .inventory { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .dim { color: #a9b5bc; }
 .footer-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.error-note { color: var(--danger); font-size: 1rem; }
 .footer-mode { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (min-width: 761px) and (max-width: 1000px) {
   .workbench { grid-template-columns: clamp(168px, 20vw, 200px) minmax(0, 1fr) 248px; }

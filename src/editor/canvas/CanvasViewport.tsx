@@ -10,7 +10,7 @@ export const ZOOM_RANGE = { min: 0.025, max: 3 };
 interface ViewportProps {
   /** 完整电路范围，包括外围导线。 */
   bounds: Rect | null;
-  /** 当前文档的布线已完成，或已明确不可用。 */
+  /** 可按现有边界适配；接线异常时无需等待布线。 */
   ready: boolean;
 }
 

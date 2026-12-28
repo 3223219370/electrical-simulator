@@ -18,10 +18,12 @@ interface TerminalProps {
   size: PartSize;
   /** 至少接入两条导线的 pinId。 */
   sharedPins?: ReadonlySet<string>;
+  /** 需要显示错误标记的稳定引脚编号。 */
+  errorPins?: ReadonlySet<string>;
 }
 
 /** 从符号边缘接到真正的交互锚点；画线和拖线命中位置与避障端口使用同一坐标。 */
-export function PartTerminals({ pins, rotation, glyphHeight, size, sharedPins }: TerminalProps) {
+export function PartTerminals({ pins, rotation, glyphHeight, size, sharedPins, errorPins }: TerminalProps) {
   const sideways = rotation % 180 !== 0;
   const width = sideways ? glyphHeight : GLYPH_SIZE.width;
   const height = sideways ? GLYPH_SIZE.width : glyphHeight;
@@ -38,6 +40,7 @@ export function PartTerminals({ pins, rotation, glyphHeight, size, sharedPins }:
     </svg>
     {placed.map(({ pin, side, x, y }) => <Handle key={pin.id} id={pin.id} title={pin.label}
       type="source" position={positions[side]} className={sharedPins?.has(pin.id) ? 'circuit-pin shared' : 'circuit-pin'}
+      data-wiring-error={errorPins?.has(pin.id) || undefined}
       style={{ width: PIN_HIT_SIZE, height: PIN_HIT_SIZE, left: x, top: y, right: 'auto', bottom: 'auto', transform: 'translate(-50%, -50%)' }} />)}
     {pins.length > 2 && placed.map(({ pin, side, x, y }) => <span key={`label:${pin.id}`} className="circuit-pin-label"
       data-side={side} style={{ left: x, top: y }}>{pin.id.toUpperCase()}</span>)}

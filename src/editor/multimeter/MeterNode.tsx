@@ -14,7 +14,7 @@ import { sensorOffset, useMeter } from './useMeter';
 import './meter.css';
 
 /** 表身是可拖动区域，旋钮、背光、静音和插孔各自处理操作。 */
-export function MeterNode({ data: { part, rotation }, selected }: NodeProps<PartNodeModel>) {
+export function MeterNode({ data: { part, rotation, errorPins }, selected }: NodeProps<PartNodeModel>) {
   const { stop, display, leads, status } = useMeter(part);
   const [lit, setLit] = useState(false), [muted, setMuted] = useState(false);
   const face = useRef<HTMLDivElement>(null);
@@ -67,6 +67,6 @@ export function MeterNode({ data: { part, rotation }, selected }: NodeProps<Part
         onClick={() => useEditor.getState().replugMeter(part.id, pin.id)}>{pin.label}</button>)}
       {display.alarm && !muted && status === 'ready' && <MeterBuzzer />}
     </div>
-    <MeterSockets angle={rotation} leads={leads} />
+    <MeterSockets angle={rotation} leads={leads} errorPins={errorPins} />
   </div>;
 }

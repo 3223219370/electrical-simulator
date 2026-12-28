@@ -10,6 +10,12 @@
 .circuit-canvas .react-flow { background: transparent; }
 .circuit-canvas .react-flow__connection-path { stroke: var(--circuit-selected); stroke-width: 2; stroke-dasharray: 5 4; }
 .circuit-canvas .react-flow__node-part { color: inherit; }
+.circuit-canvas .wiring-error-node {
+  border-radius: 7px; outline: 2px dashed var(--danger); outline-offset: 3px;
+}
+.circuit-canvas .react-flow__handle[data-wiring-error] {
+  outline: 3px solid var(--danger); outline-offset: 1px; border-radius: 50%;
+}
 .circuit-part {
   position: relative; width: 100%; height: 100%; overflow: visible;
   /* 横放时，编号/电压在上、名称/电流在下，中间整行保留给符号和左右端子。 */
@@ -52,6 +58,35 @@
 .circuit-part.is-upright .circuit-label > span, .circuit-part.is-upright .circuit-reading > span {
   white-space: normal; text-align: center;
 }
+/* 仪表上排优先展示读数，下排独立排名称和状态，中间留给电路符号。 */
+.instrument-face {
+  position: absolute; inset: 4px 6px; display: flex; flex-direction: column; justify-content: space-between;
+  pointer-events: none;
+}
+.instrument-face-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.instrument-id {
+  max-width: 34%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #50666b; font: 650 .875rem/1.1 ui-monospace, Menlo, monospace;
+}
+.instrument-display {
+  display: flex; flex: 0 1 6rem; align-items: baseline; gap: 3px; min-width: 0; padding: 1px 5px;
+  border-radius: 4px; background: #e7f4f1; color: #104f50;
+}
+.instrument-digits { flex: 1; min-width: 0; container-type: inline-size; text-align: right; }
+/* 在单位占位后按剩余宽度缩放等宽数字，负号、小数和指数都不截断。 */
+.instrument-digits b {
+  display: block; font: 700 min(1.5rem, 23px, calc(160cqi / var(--digits)))/1 ui-monospace, Menlo, monospace;
+}
+.instrument-display small { color: var(--accent); font-size: min(.75rem, 13px); font-weight: 600; line-height: 1; }
+.instrument-caption { color: #586e73; font-size: min(.8125rem, 14px); line-height: 1.15; }
+.is-upright .instrument-face {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 32px;
+  align-content: center; align-items: center; text-align: center;
+}
+.is-upright .instrument-face-row { display: contents; }
+.is-upright .instrument-id { max-width: 100%; }
+.is-upright .instrument-display { flex-direction: column; align-items: center; gap: 2px; padding: 3px 2px; }
+.is-upright .instrument-digits { flex: none; width: 100%; text-align: center; }
 /* 三边端子的文字集中到空闲边；旋转后的两侧布局允许读数换行。 */
 .circuit-info:is([data-side="top"], [data-side="bottom"]) {
   position: absolute; left: 6px; right: 6px; display: grid;

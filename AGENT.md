@@ -6,17 +6,18 @@ CircuitLab 是一个纯前端电路仿真工作台。用户从元件库摆放和
 
 ## 模块地图
 
-| 目录或入口 | 职责 | 常见修改入口 |
-| --- | --- | --- |
-| `src/app/` | 工作台组装、全局样式、快捷键和状态栏。`SimulationController` 将编辑状态交给仿真 Hook。 | `Workbench.tsx`、`workbench.css`、`useEditorShortcuts.ts` |
-| `src/circuit/` | 电路文档类型及校验、连接端点、纯文档编辑操作。 | `document.ts`、`edit.ts` |
-| `src/parts/` | 元件契约、符号、引脚、参数、网表模型和统一注册。 | `definition.ts`、`registry.ts`、各元件目录 |
-| `src/editor/` | Zustand 编辑状态与撤销重做；用 React Flow 展示元件、线路和交互。 | `store.ts`、`history.ts`、`CircuitCanvas.tsx`、`Palette.tsx`、`PartNode.tsx` |
-| `src/editor/canvas/` | 画布几何、异步避障、导线拖动、跨线桥和电子流动画。 | `geometry.ts`、`useCanvasRouting.ts`、`routing.worker.ts`、`CircuitWire.tsx`、`ElectronFlow.tsx` |
-| `src/editor/inspector/`、`src/editor/measurements/` | 参数输入、单位换算、元件与导线读数、损坏提示和 uPlot 波形。 | `ParameterField.tsx`、`Readings.tsx`、`DamageNotice.tsx`、`units.ts`、`Scope.tsx` |
-| `src/editor/toolbar/` | 模式、运行、示例、文件、画布操作和通用设置；`ProjectActions.tsx` 位于上一层。 | `WorkbenchToolbar.tsx`、`SimulationControls.tsx`、`CanvasActions.tsx`、`GeneralSettings.tsx` |
-| `src/projects/` | 示例工厂、本机草稿、JSON 导入校验与导出。 | `example.ts`、`parseProject.ts`、`localProject.ts`、`projectFile.ts` |
-| `src/simulation/` | 电气网络、网表、求解通信、时域播放、读数与过载判断。 | `useSimulation.ts`、`nets.ts`、`compile.ts`、`playback.ts`、`ratings.ts` |
+
+| 目录或入口                                          | 职责                                                                                   | 常见修改入口                                                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/app/`                                          | 工作台组装、全局样式、快捷键和状态栏。`SimulationController` 将编辑状态交给仿真 Hook。 | `Workbench.tsx`、`workbench.css`、`useEditorShortcuts.ts`                                        |
+| `src/circuit/`                                      | 电路文档类型及校验、连接端点、纯文档编辑操作。                                         | `document.ts`、`edit.ts`                                                                         |
+| `src/parts/`                                        | 元件契约、符号、引脚、参数、网表模型和统一注册。                                       | `definition.ts`、`registry.ts`、各元件目录                                                       |
+| `src/editor/`                                       | Zustand 编辑状态与撤销重做；用 React Flow 展示元件、线路和交互。                       | `store.ts`、`history.ts`、`CircuitCanvas.tsx`、`Palette.tsx`、`PartNode.tsx`                     |
+| `src/editor/canvas/`                                | 画布几何、异步避障、导线拖动、跨线桥和电子流动画。                                     | `geometry.ts`、`useCanvasRouting.ts`、`routing.worker.ts`、`CircuitWire.tsx`、`ElectronFlow.tsx` |
+| `src/editor/inspector/`、`src/editor/measurements/` | 参数输入、单位换算、元件与导线读数、损坏提示和 uPlot 波形。                            | `ParameterField.tsx`、`Readings.tsx`、`DamageNotice.tsx`、`units.ts`、`Scope.tsx`                |
+| `src/editor/toolbar/`                               | 模式、运行、示例、文件、画布操作和通用设置；`ProjectActions.tsx` 位于上一层。          | `WorkbenchToolbar.tsx`、`SimulationControls.tsx`、`CanvasActions.tsx`、`GeneralSettings.tsx`     |
+| `src/projects/`                                     | 示例工厂、本机草稿、JSON 导入校验与导出。                                              | `example.ts`、`parseProject.ts`、`localProject.ts`、`projectFile.ts`                             |
+| `src/simulation/`                                   | 电气网络、网表、求解通信、时域播放、读数与过载判断。                                   | `useSimulation.ts`、`nets.ts`、`compile.ts`、`playback.ts`、`ratings.ts`                         |
 
 依赖版本以 `pnpm-lock.yaml` 为准。上表描述的是各依赖在本项目中承担的职责，不是这些库的完整能力。
 
@@ -67,10 +68,3 @@ CircuitLab 是一个纯前端电路仿真工作台。用户从元件库摆放和
 多用电表的量程、插孔、测试激励和读数规则在 `parts/multimeter/`，实体机身、旋钮、换孔和 NCV 感应范围在 `editor/multimeter/`。NCV 只感应附近已布出的导线，不增加电气连接。独立的 NPN/PNP 三极管可接入 hFE 座。旧表的 V/A/Ω 档位由项目导入边界迁移，旧 A 档红表笔改接 20A。
 
 当前共 30 种器材，支持二端元件、多端口组合模型和单端地符号。面包板插孔仍未实现：需要另外明确内部导通与插接数据，不能只加符号或把空间重叠当成电气连接。电机为稳态反电动势模型，电铃为 RL 与阈值模型，继电器无机械延时/滞回，变压器无磁饱和；这些限制保留在各器材描述中。
-
-## 开发与验收
-
-- 使用 macOS ARM64 / zsh、`n` 管理 Node、pnpm 管理依赖，不固定 pnpm 版本。锁定的 Vite 需要 Node `^20.19.0 || >=22.12.0`。
-- 默认做静态验证。只检查类型用 `pnpm typecheck`；需要构建时用 `pnpm build`，它包含类型检查，产物默认在 `dist/`。工作区不需要保留验证产物时，可用 `pnpm run build --outDir <临时目录> --emptyOutDir`。`pnpm dev`、`pnpm preview` 只在用户要求启动时使用；未明确授权不启动服务或浏览器、不跑测试。静态通过不能代替运行验证。
-- 改布线时检查移动、旋转、手动拖线与未连接交叉；改仿真时检查直流串联基准（12 V、10 Ω + 20 Ω、0.40 A）、未接线元件、暂停和切换实验。改额定规则还要检查烧毁、修复和连接不变；改存档则检查旧版文件与引用校验。
-- 只改当前需求，先复用元件注册、编辑 store 和现有组件。关键规则只保留一个实现，手写命名函数、类型及字段写 JSDoc。不擅自改依赖、公共契约、构建配置或存档格式；不执行 Git 写操作，不顺手创建其他设计或验收文档。

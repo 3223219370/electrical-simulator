@@ -8,6 +8,7 @@ import { getPart, parts } from '../parts/registry';
 import { PartNode, type PartNodeModel } from './PartNode';
 import { partDragType } from './Palette';
 import { useEditor } from './store';
+import { useSimulationView } from '../simulation/view';
 import { getPartSize } from './canvas/geometry';
 import { CircuitWire, type CircuitEdge } from './canvas/CircuitWire';
 import { ElectronFlow } from './canvas/ElectronFlow';
@@ -43,10 +44,12 @@ export function CircuitCanvas() {
   const { circuit, positions, rotations, wireColors } = project;
   const { draft, previewWire, paths, bounds, pending, notice, ready } = useCanvasRouting(project, selectedWireId);
   const shared = useMemo(() => sharedPins(circuit.wires), [circuit.wires]);
+  const targets = useSimulationView((s) => s.wiringTargets);
   const nodes = useMemo<PartNodeModel[]>(() => circuit.parts.map((part) => ({
     id: part.id, type: 'part', position: positions[part.id]!, ...getPartSize(getPart(part.type), rotations?.[part.id]), selected: selectedId === part.id,
-    data: { part, rotation: rotations?.[part.id] ?? 0, sharedPins: shared.get(part.id) },
-  })), [circuit.parts, positions, rotations, shared, selectedId]);
+    className: targets?.has(part.id) ? 'wiring-error-node' : undefined,
+    data: { part, rotation: rotations?.[part.id] ?? 0, sharedPins: shared.get(part.id), errorPins: targets?.get(part.id) },
+  })), [circuit.parts, positions, rotations, shared, selectedId, targets]);
   const wires = useMemo<CircuitEdge[]>(() => circuit.wires.map(({ id, from, to }) => ({
     id, type: 'wire', source: from.partId, sourceHandle: from.pinId, target: to.partId, targetHandle: to.pinId,
     selected: selectedWireId === id, data: { color: getWireColor(wireColors, id), drawing: paths.get(id), pending,
@@ -86,7 +89,8 @@ export function CircuitCanvas() {
       minZoom={ZOOM_RANGE.min} maxZoom={ZOOM_RANGE.max} snapToGrid snapGrid={grid} edgesReconnectable={false}
       deleteKeyCode={null} panActivationKeyCode={null} selectionKeyCode={null} multiSelectionKeyCode={null} proOptions={proOptions}>
       <Background variant={BackgroundVariant.Dots} gap={18} size={1.05} color="#cbd7d7" />
-      <CanvasViewport bounds={bounds} ready={ready} />
+      {/* 错误端子随节点立即可用；先完成初始适配，迟到的布线结果便不会覆盖用户的定位。 */}
+      <CanvasViewport bounds={bounds} ready={ready || targets !== undefined} />
       {notice && <Panel position="top-left" className="circuit-routing-note">{notice}</Panel>}
       {circuit.wires.length > 0 && <Panel position="bottom-right" className="circuit-flow-key"><span>➜</span>电子流向</Panel>}
     </ReactFlow></ElectronFlow>

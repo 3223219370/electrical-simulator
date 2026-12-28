@@ -1,6 +1,8 @@
 import type { SimulationMode } from '../circuit/document';
 import type { NetBranch } from './nets';
 import type { DamageMap } from './ratings';
+import { voltageConflict, type IdealConnection } from './voltageConflict';
+import { branchTerminals, WiringError } from './wiringError';
 
 /** 并查集只用于电气连通与理想电压约束，不把磁耦合当成导线。 */
 class Groups {
@@ -36,20 +38,25 @@ function validateOhmmeters(branches: NetBranch[], size: number, node: (id: strin
     if (previous !== undefined) groups.join(a, previous);
     coupled.set(part.id, a);
   }
-  const supplies = new Set<number>();
-  const meters = new Map<number, Set<string>>();
-  for (const { part, definition, port, positiveConnected } of branches) {
+  const meters = new Map<number, NetBranch[]>();
+  const supplies = new Map<number, NetBranch[]>();
+  for (const branch of branches) {
+    const { part, definition, port, positiveConnected } = branch;
     const group = groups.find(node(part.id, port.positive));
-    if (definition.source) supplies.add(group);
-    if (!positiveConnected || !definition.resistanceMeasurement?.(part.parameters, port.id)) continue;
-    const ids = meters.get(group) ?? new Set<string>();
-    ids.add(part.id);
-    meters.set(group, ids);
+    const measuring = positiveConnected && definition.resistanceMeasurement?.(part.parameters, port.id);
+    if (!definition.source && !measuring) continue;
+    const table = definition.source ? supplies : meters;
+    const entries = table.get(group) ?? [];
+    entries.push(branch);
+    table.set(group, entries);
   }
-  for (const [group, ids] of meters) {
+  for (const [group, probes] of meters) {
+    const ids = new Set(probes.map((b) => b.part.id));
     const name = [...ids].join('、');
-    if (supplies.has(group)) throw new Error(`${name}：当前档位自带测试电源，请断开被测电源并放电后测量`);
-    if (ids.size > 1) throw new Error(`${name}：同一网络不能同时使用两台仪表的测试电源`);
+    const sources = supplies.get(group);
+    if (sources) throw new WiringError(`${name}：当前档位自带测试电源，请断开被测电源并放电后测量`,
+      [...probes, ...sources].flatMap(branchTerminals));
+    if (ids.size > 1) throw new WiringError(`${name}：同一网络不能同时使用两台仪表的测试电源`, probes.flatMap(branchTerminals));
   }
 }
 
@@ -59,12 +66,16 @@ export function referenceNodes(
   damage: DamageMap, anchors: number[],
 ): number[] {
   const wired = new Groups(size), live = new Groups(size), constraints = new Groups(size);
-  for (const { part, port } of branches) {
+  const idealEdges: IdealConnection[] = [];
+  for (const branch of branches) {
+    const { part, port } = branch;
     const a = node(part.id, port.positive), b = node(part.id, port.negative);
     const constraint = port.connection?.[mode];
     const burned = damage.has(part.id);
-    if (!burned && constraint === 'ideal-voltage' && !constraints.join(a, b)) {
-      throw new Error(`${part.id}·${port.label} 形成理想电压约束环：电压冲突或电流不唯一`);
+    if (!burned && constraint === 'ideal-voltage') {
+      const edge = { a, b, branch };
+      if (!constraints.join(a, b)) throw voltageConflict(edge, idealEdges);
+      idealEdges.push(edge);
     }
     if (constraint === 'open') continue;
     wired.join(a, b);
@@ -75,7 +86,7 @@ export function referenceNodes(
     if (damage.has(part.id)) continue;
     for (const pin of [port.positive, port.negative]) {
       if (!grounded.has(wired.find(node(part.id, pin)))) {
-        throw new Error(`${part.id}.${pin} 悬浮：请为当前模式提供到参考网络的通路`);
+        throw new WiringError(`${part.id}.${pin} 悬浮：请为当前模式提供到参考网络的通路`, [{ partId: part.id, pinId: pin }]);
       }
     }
   }

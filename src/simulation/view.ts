@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { PortReading } from '../parts/ports';
+import type { WiringTargets } from './wiringError';
 
 /** 按元件定义的引脚顺序采用被动符号约定，电流流入正参考端为正。 */
 export interface PartReading extends PortReading {
@@ -14,6 +15,8 @@ export interface SimulationView {
   status: 'idle' | 'computing' | 'ready' | 'paused' | 'error';
   /** 诊断或状态补充说明。 */
   message: string;
+  /** 当前接线错误能确定的元件与引脚，仅在对应电气会话中有效。 */
+  wiringTargets?: WiringTargets;
   /** 当前采样点的物理时间，秒。 */
   time: number;
   /** 最近发布的元件读数；同一实验重算时保留，新实验、空画布或失败时清空。 */

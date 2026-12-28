@@ -21,9 +21,15 @@ export function engineeringUnit(value: number, unit: string) {
   return { factor: scale.k, unit: scale.prefix + unit };
 }
 
-/** 画布、属性栏和示波器统一使用四位有效数字和 SI 前缀。 */
-export function formatReading(value: number, unit: string): string {
-  if (value === Infinity) return 'OL';
+/** 分开提供四位有效数字和工程单位，便于仪表分别排版；超量程没有单位。 */
+export function formatReadingParts(value: number, unit: string) {
+  if (value === Infinity) return { text: 'OL', unit: '' };
   const display = engineeringUnit(value, unit);
-  return `${Number((value / display.factor).toPrecision(4))} ${display.unit}`.trim();
+  return { text: String(Number((value / display.factor).toPrecision(4))), unit: display.unit };
+}
+
+/** 画布、属性栏和示波器共用同一份读数格式。 */
+export function formatReading(value: number, unit: string): string {
+  const reading = formatReadingParts(value, unit);
+  return `${reading.text} ${reading.unit}`.trim();
 }

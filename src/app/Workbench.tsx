@@ -35,8 +35,10 @@ export function Workbench() {
   return <main className="workbench">
     <SimulationController />
     <BellAudio />
-    <div className="workspace-header"><WorkbenchToolbar /></div>
-    <ReactFlowProvider><Palette /><CircuitCanvas /><Inspector /></ReactFlowProvider>
+    <ReactFlowProvider>
+      <div className="workspace-header"><WorkbenchToolbar /></div>
+      <Palette /><CircuitCanvas /><Inspector />
+    </ReactFlowProvider>
     <WorkspaceFooter />
   </main>;
 }
